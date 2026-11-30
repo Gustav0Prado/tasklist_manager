@@ -388,11 +388,11 @@ As issues devem:
 
 ### M0 — Project Setup
 
-- [ ] `chore: initialize Laravel backend`
-- [ ] `chore: initialize Vue frontend`
-- [ ] `chore: configure Docker Compose`
-- [ ] `chore: configure frontend styling and dependencies`
-- [ ] `docs: add project architecture documentation`
+- [x] `chore: initialize Laravel backend`
+- [x] `chore: initialize Vue frontend`
+- [x] `chore: configure Docker Compose`
+- [x] `chore: configure frontend styling and dependencies`
+- [x] `docs: add project architecture documentation`
 
 ### M1 — Backend Foundation
 
