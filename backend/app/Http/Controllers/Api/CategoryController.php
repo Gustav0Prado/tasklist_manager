@@ -45,13 +45,12 @@ class CategoryController extends Controller
      */
     public function update(UpdateCategoryRequest $request, Category $category): JsonResponse
     {
-        $category = Category::find($category);
-        $category->update($request->all());
+        $category->update($request->validated());
 
         return response()->json([
             'message' => 'Categoria atualizada com sucesso',
-            'category' => $category,
-        ], JsonResponse::HTTP_CREATED);
+            'category' => $category->refresh(),
+        ], JsonResponse::HTTP_OK);
     }
 
     /**
