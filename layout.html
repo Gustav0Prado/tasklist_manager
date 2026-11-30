@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tarefas – layout base</title>
+<style>
+:root{--bg:#f3f5f9;--card:#fff;--ink:#1d2433;--mut:#6b7488;--line:#e1e5ee;--pri:#4b5bd6;--pri-s:#e8eaff;--ok:#2bb38a;--warn:#e8a33d}
+@media (prefers-color-scheme:dark){:root{--bg:#141824;--card:#1c2233;--ink:#e8ebf4;--mut:#9aa3ba;--line:#2a3148;--pri:#8c98ff;--pri-s:#262c52}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--line);padding:20px 14px}
+aside h1{font-size:1.1rem;margin:0 8px 18px}
+.nav a,.cat{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;color:inherit;text-decoration:none;cursor:pointer;width:100%;background:none;border:0;font:inherit;text-align:left}
+.nav a.on,.cat.on{background:var(--pri-s);color:var(--pri);font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%}
+.sub{margin:18px 10px 6px;color:var(--mut);font-size:.85rem}
+main{padding:24px;max-width:760px;width:100%}
+.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}
+.head h2{margin:0;font-size:1.4rem}
+.btn{background:var(--pri);color:#fff;border:0;border-radius:10px;padding:10px 16px;font:inherit;cursor:pointer}
+.btn.ghost{background:none;color:var(--ink);border:1px solid var(--line)}
+.task{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.task input{width:20px;height:20px;accent-color:var(--ok)}
+.task .t{flex:1}.task .m{color:var(--mut);font-size:.85rem}
+.task.done .t b{text-decoration:line-through;color:var(--mut)}
+.chip{font-size:.8rem;padding:2px 10px;border-radius:99px;background:var(--pri-s);color:var(--pri)}
+.empty{color:var(--mut);padding:24px;text-align:center}
+.overlay{position:fixed;inset:0;background:rgba(10,14,26,.5);display:none;align-items:center;justify-content:center;padding:16px}
+.overlay.open{display:flex}
+.modal{background:var(--card);border-radius:16px;padding:22px;width:100%;max-width:520px;max-height:92vh;overflow:auto}
+.modal h3{margin:0 0 14px}
+label{display:block;font-size:.85rem;color:var(--mut);margin:12px 0 4px}
+input[type=text],select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.pick{display:flex;gap:18px;flex-wrap:wrap}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center;width:250px}
+.cal b{font-size:.75rem;color:var(--mut)}
+.cal button{aspect-ratio:1;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;font:inherit}
+.cal button.sel{background:var(--pri);color:#fff}
+.dial{width:190px;height:190px;border-radius:50%;background:var(--bg);position:relative;border:1px solid var(--line)}
+.dial button{position:absolute;width:30px;height:30px;margin:-15px;border:0;border-radius:50%;background:none;color:inherit;cursor:pointer;font:inherit}
+.dial button.sel{background:var(--pri);color:#fff}
+.tm{font-size:1.6rem;font-weight:600;margin:6px 0}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+.alarm{text-align:center}.alarm .big{font-size:2.4rem;font-weight:700}
+@media (max-width:700px){.app{grid-template-columns:1fr}aside{border:0;border-bottom:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <h1>Minhas tarefas</h1>
+    <nav class="nav"><a class="on">Hoje</a><a>Próximas</a><a>Recorrentes</a></nav>
+    <p class="sub">Categorias</p>
+    <button class="cat on">Todas</button>
+    <button class="cat"><span class="dot" style="background:#4b5bd6"></span>Trabalho</button>
+    <button class="cat"><span class="dot" style="background:#2bb38a"></span>Estudo</button>
+    <button class="cat"><span class="dot" style="background:#e8a33d"></span>Lazer</button>
+    <button class="cat" onclick="alert('Abrir formulário de nova categoria')">+ Nova categoria</button>
+  </aside>
+
+  <main>
+    <div class="head"><h2>Hoje</h2><button class="btn" onclick="openM('mTask')">Nova tarefa</button></div>
+    <div class="task"><input type="checkbox"><div class="t"><b>Revisar PR do projeto</b><div class="m">09:00 · Trabalho</div></div><span class="chip">Seg a sex</span></div>
+    <div class="task done"><input type="checkbox" checked><div class="t"><b>Estudar Vue Router</b><div class="m">Estudo</div></div></div>
+    <div class="task"><input type="checkbox"><div class="t"><b>Jogar uma fase</b><div class="m">21:30 · Lazer</div></div></div>
+    <p class="empty">Nenhuma tarefa para mais tarde. Use “Nova tarefa” para adicionar.</p>
+    <button class="btn ghost" onclick="openM('mAlarm')">Simular alarme</button>
+  </main>
+</div>
+
+<div class="overlay" id="mTask"><div class="modal">
+  <h3>Nova tarefa</h3>
+  <label>Título</label><input type="text" placeholder="Ex.: Pagar a conta de luz">
+  <label>Categoria</label><select><option>Trabalho</option><option>Estudo</option><option>Lazer</option></select>
+  <label>Quando</label>
+  <div class="pick"><div><div class="cal" id="cal"></div></div><div><div class="tm" id="tm">--:--</div><div class="dial" id="dial"></div><div class="row" style="margin-top:8px"><button class="btn ghost" id="hBtn">Horas</button><button class="btn ghost" id="mBtn">Minutos</button></div></div></div>
+  <label>Repetir</label>
+  <select><option>Não repetir</option><option>Todo dia</option><option>Dias da semana</option><option>Dia do mês</option></select>
+  <div class="foot"><button class="btn ghost" onclick="closeM('mTask')">Cancelar</button><button class="btn" onclick="closeM('mTask')">Salvar tarefa</button></div>
+</div></div>
+
+<div class="overlay" id="mAlarm"><div class="modal alarm">
+  <div class="m">Hora da tarefa</div><div class="big">09:00</div><h3>Revisar PR do projeto</h3>
+  <div class="foot" style="justify-content:center"><button class="btn ghost" onclick="closeM('mAlarm')">Adiar 10 min</button><button class="btn" onclick="closeM('mAlarm')">Concluir</button></div>
+</div></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const openM=id=>$(id).classList.add('open'),closeM=id=>$(id).classList.remove('open');
+document.querySelectorAll('.task input').forEach(c=>c.onchange=()=>c.closest('.task').classList.toggle('done',c.checked));
+document.querySelectorAll('.cat').forEach(b=>b.onclick=()=>{if(b.textContent.startsWith('+'))return;document.querySelectorAll('.cat').forEach(x=>x.classList.remove('on'));b.classList.add('on')});
+// Calendário (só dias do mês atual)
+const now=new Date(),y=now.getFullYear(),mo=now.getMonth(),first=new Date(y,mo,1).getDay(),days=new Date(y,mo+1,0).getDate();
+let h=null,m=null,mode='h';
+$('cal').innerHTML=['D','S','T','Q','Q','S','S'].map(d=>`<b>${d}</b>`).join('')+'<span></span>'.repeat(first)+Array.from({length:days},(_,i)=>`<button>${i+1}</button>`).join('');
+$('cal').onclick=e=>{if(e.target.tagName!=='BUTTON')return;$('cal').querySelectorAll('button').forEach(b=>b.classList.remove('sel'));e.target.classList.add('sel')};
+// Dial de horário
+const pad=n=>String(n).padStart(2,'0');
+function dial(){const vals=mode==='h'?[...Array(12).keys()].map(i=>i||12):[0,5,10,15,20,25,30,35,40,45,50,55];
+ $('dial').innerHTML=vals.map((v,i)=>{const a=(i/12)*2*Math.PI-Math.PI/2;const sel=(mode==='h'?h:m)===v;
+  return `<button class="${sel?'sel':''}" style="left:${50+38*Math.cos(a)}%;top:${50+38*Math.sin(a)}%" data-v="${v}">${mode==='m'?pad(v):v}</button>`}).join('');
+ $('tm').textContent=(h===null?'--':pad(h))+':'+(m===null?'--':pad(m))}
+$('dial').onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;if(mode==='h'){h=+v;mode='m'}else m=+v;dial()};
+$('hBtn').onclick=()=>{mode='h';dial()};$('mBtn').onclick=()=>{mode='m';dial()};dial();
+</script>
+</body>
+</html>
