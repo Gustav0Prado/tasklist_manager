@@ -15,7 +15,7 @@ Aplicativo web monousuário para acompanhar tarefas em formato de checklist, com
 | Camada | Tecnologias |
 |---|---|
 | Front-end | Vue 3, TypeScript, Vite, Vue Router, Pinia, Vuetify, Tailwind CSS, Axios, date-fns |
-| Back-end | Laravel (API REST), SQLite |
+| Back-end | Laravel (API REST), PostgreSQL |
 
 ## Estrutura
 
