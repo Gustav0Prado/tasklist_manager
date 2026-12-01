@@ -21,7 +21,7 @@ return new class extends Migration
             $table->string('time', 5)->nullable();
             $table->string('recurrence_type')->default('none');
             $table->json('recurrence_days')->nullable();
-            $table->boolean('is_done');
+            $table->boolean('is_done')->default(false);;
         });
     }
 

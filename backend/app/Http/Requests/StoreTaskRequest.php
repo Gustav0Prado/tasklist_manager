@@ -32,6 +32,7 @@ class StoreTaskRequest extends FormRequest
             'recurrence_type'   => ['required', Rule::in(['none', 'daily', 'weekly', 'monthly'])],
             'recurrence_days'   => ['required_if:recurrence_type,weekly', 'nullable', 'array', 'min:1'],
             'recurrence_days.*' => ['integer', 'between:0,6'],
+            'is_done' => ['sometimes', 'boolean']
         ];
     }
 }
