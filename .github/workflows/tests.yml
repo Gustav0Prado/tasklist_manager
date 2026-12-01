@@ -3,10 +3,10 @@ name: Laravel Tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [develop]
 
   push:
-    branches: [main]
+    branches: [develop]
 
 jobs:
   tests:
@@ -27,6 +27,10 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
+    defaults:
+      run:
+        working-directory: ./backend
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -34,7 +38,7 @@ jobs:
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.4'
           extensions: mbstring, pdo_pgsql
           coverage: none
 
