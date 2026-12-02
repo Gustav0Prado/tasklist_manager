@@ -4,9 +4,13 @@ name: Laravel Tests
 on:
   pull_request:
     branches: [develop]
+    paths:
+      - 'backend/**'
 
   push:
     branches: [develop]
+    paths:
+      - 'backend/**'
 
 jobs:
   tests:
