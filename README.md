@@ -15,30 +15,52 @@ Aplicativo web monousuário para acompanhar tarefas em formato de checklist, com
 | Camada | Tecnologias |
 |---|---|
 | Front-end | Vue 3, TypeScript, Vite, Vue Router, Pinia, Vuetify, Tailwind CSS, Axios, date-fns |
-| Back-end | Laravel (API REST), PostgreSQL |
+| Back-end | Laravel (API REST), PostgreSQL 17 |
 
 ## Estrutura
 
 ```
-tarefas-app/
+tasklist_manager/
 ├─ backend/     # API em Laravel
-└─ frontend/    # Aplicação Vue
+├─ frontend/    # Aplicação Vue
+├─ docker/      # Scripts de inicialização do Postgres
+├─ docker-compose.yaml
+└─ ARCHITECTURE.md
 ```
 
-No back-end, as rotas ficam em `routes/api.php`, os controllers em `app/Http/Controllers/Api` e a lógica de recorrência em `app/Services`. No front-end, as telas ficam em `src/views`, os componentes em `src/components`, o estado em `src/stores` e as chamadas à API em `src/api`.
+No back-end, as rotas ficam em `routes/api.php`, os controllers em `app/Http/Controllers/Api`, os Resources que formatam a resposta JSON em `app/Http/Resources` e a regra de recorrência no model `Task` (`Task::occursOn()`). No front-end, as telas ficam em `src/views`, os componentes em `src/components`, o estado em `src/stores` e as chamadas à API em `src/api`.
 
 ## Como rodar
 
-Requisitos: PHP, Composer, Node.js e npm.
+### Docker (recomendado)
 
-### Back-end
+Requisitos: Docker e Docker Compose.
+
+```bash
+docker compose up -d
+docker compose logs -f
+```
+
+- Back-end: `http://localhost:8000/api`
+- Front-end: `http://localhost:5173`
+- PostgreSQL: banco `tasklist`, com os dados persistidos em `./postgres_data`.
+
+O `entrypoint.sh` do back-end instala as dependências (se necessário), gera a `APP_KEY` e executa as migrations antes de subir o servidor. O banco de testes `tasklist_test` é criado automaticamente por `docker/initdb/01-create-test-db.sql` quando o volume do PostgreSQL está vazio. Em um volume já existente, crie-o uma vez:
+
+```bash
+docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" tasklist_test'
+```
+
+### Back-end local (sem Docker)
+
+Requisitos: PHP 8.4, Composer e um PostgreSQL acessível.
 
 ```bash
 cd backend
 composer install
 cp .env.example .env
 php artisan key:generate
-touch database/database.sqlite
+# edite o .env com DB_CONNECTION=pgsql, DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME e DB_PASSWORD
 php artisan migrate
 php artisan serve
 ```
@@ -64,21 +86,63 @@ A aplicação abre em `http://localhost:5173`. O back-end precisa liberar essa o
 
 ## API
 
-| Método | Rota | Descrição |
-|---|---|---|
-| GET, POST | `/api/categories` | Lista e cria categorias |
-| PUT, DELETE | `/api/categories/{id}` | Edita e remove uma categoria |
-| GET | `/api/tasks` | Lista tarefas (filtros `date` e `category_id`) |
-| GET | `/api/tasks/upcoming` | Próximas tarefas |
-| GET | `/api/tasks/recurring` | Tarefas recorrentes |
-| POST | `/api/tasks` | Cria uma tarefa |
-| GET, PUT, DELETE | `/api/tasks/{id}` | Detalha, edita e remove uma tarefa |
-| POST | `/api/tasks/{id}/toggle` | Marca ou desmarca a tarefa em uma data |
+Todas as datas trafegam como `YYYY-MM-DD` e os horários como `HH:mm`. As respostas não usam o envelope `data` do Laravel.
+
+| Método | Rota | Descrição | Resposta |
+|---|---|---|---|
+| GET | `/api/categories` | Lista categorias | `200 Category[]` |
+| POST | `/api/categories` | Cria uma categoria | `201 { message, category }` |
+| GET | `/api/categories/{id}` | Detalha uma categoria | `200 Category` |
+| PUT | `/api/categories/{id}` | Edita uma categoria | `200 { message, category }` |
+| DELETE | `/api/categories/{id}` | Remove uma categoria | `204` |
+| GET | `/api/tasks` | Lista as tarefas que ocorrem na data (`?date=YYYY-MM-DD`, padrão hoje) e/ou na categoria (`?category_id=`) | `200 Task[]`, ordenado por horário |
+| GET | `/api/tasks/upcoming` | Ocorrências dos próximos 7 dias (hoje até hoje + 6) | `200 Task[]`, com `occurrence_date` de cada dia |
+| GET | `/api/tasks/recurring` | Lista as tarefas com `recurrence_type != none` | `200 Task[]` |
+| POST | `/api/tasks` | Cria uma tarefa | `201 { message, task }` |
+| GET | `/api/tasks/{id}` | Detalha uma tarefa | `200 Task` |
+| PUT | `/api/tasks/{id}` | Edita uma tarefa | `200 { message, task }` |
+| DELETE | `/api/tasks/{id}` | Remove uma tarefa | `204` |
+| POST | `/api/tasks/{id}/toggle` | Marca ou desmarca a ocorrência da data enviada | `200 Task` com `done` invertido |
+
+Formato de uma tarefa:
+
+```json
+{
+  "id": 1,
+  "title": "Revisar PR",
+  "notes": null,
+  "category_id": 2,
+  "category": { "id": 2, "name": "Trabalho", "color": "#4b5bd6" },
+  "date": "2026-12-01",
+  "time": "09:00",
+  "recurrence_type": "weekly",
+  "recurrence_days": [1, 2, 3, 4, 5],
+  "done": false,
+  "occurrence_date": "2026-12-01"
+}
+```
+
+- Em `GET /tasks`, `GET /tasks/upcoming` e `POST /tasks/{id}/toggle`, `occurrence_date` é o dia da ocorrência listada e `done` é o estado daquela ocorrência.
+- Em `GET /tasks/{id}`, `POST /tasks` e `PUT /tasks/{id}`, `occurrence_date` é `null` e `done` vem de `is_done` (usado apenas por tarefas sem recorrência).
+- Tarefas `none` sem data aparecem em “Hoje”, concluídas ou não, e não em “Próximas”; tarefas recorrentes sem data começam imediatamente.
+- `monthly` no dia 31 cai no último dia dos meses mais curtos.
+
+Erros de validação retornam `422` no formato `{ "message": "...", "errors": { campo: [...] } }`.
 
 ## Como funcionam as recorrências
 
-Cada tarefa guarda a regra de repetição (nenhuma, diária, semanal ou mensal). A conclusão de uma tarefa recorrente é registrada por data em uma tabela própria, então marcar a tarefa como feita hoje não afeta os outros dias.
+Cada tarefa guarda a regra de repetição (`none`, `daily`, `weekly` ou `monthly`). A conclusão de uma tarefa recorrente é registrada por data em `task_completions`, então marcar a tarefa como feita hoje não afeta os outros dias. A decisão de qual dia a tarefa ocorre fica em `Task::occursOn()`.
+
+Tarefas `daily` e `weekly` podem ser criadas sem data (começam imediatamente); `monthly` exige uma data de início.
 
 ## Como funcionam os alarmes
 
-Com a aba aberta, o front-end agenda os horários das tarefas do dia e, na hora marcada, dispara uma notificação do navegador e um popup de alarme. É necessário permitir as notificações quando o navegador pedir.
+Com a aba aberta, o front-end consulta as tarefas do dia a cada 30 segundos e, na hora marcada, dispara uma notificação do navegador e um popup de alarme. É necessário permitir as notificações quando o navegador pedir.
+
+## Testes
+
+```bash
+docker compose exec backend php artisan test
+```
+
+Os testes forçam `DB_CONNECTION=pgsql` e `DB_DATABASE=tasklist_test` no `backend/phpunit.xml`, então o banco de desenvolvimento (`tasklist`) não é utilizado pela suíte. O banco `tasklist_test` precisa existir.

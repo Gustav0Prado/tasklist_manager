@@ -27,12 +27,18 @@ class StoreTaskRequest extends FormRequest
             'title'             => ['required', 'string', 'max:120'],
             'notes'             => ['nullable', 'string'],
             'category_id'       => ['nullable', 'exists:categories,id'],
-            'date'              => ['nullable', 'date_format:Y-m-d'],
+            'date'              => ['nullable', 'date_format:Y-m-d', 'required_if:recurrence_type,monthly'],
             'time'              => ['nullable', 'date_format:H:i'],
             'recurrence_type'   => ['required', Rule::in(['none', 'daily', 'weekly', 'monthly'])],
             'recurrence_days'   => ['required_if:recurrence_type,weekly', 'nullable', 'array', 'min:1'],
-            'recurrence_days.*' => ['integer', 'between:0,6'],
-            'is_done' => ['sometimes', 'boolean']
+            'recurrence_days.*' => ['integer', 'between:0,6']
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'date.date_format' => 'A data informada é inválida ou não existe.',
         ];
     }
 }

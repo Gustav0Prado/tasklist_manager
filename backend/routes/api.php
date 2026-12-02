@@ -1,13 +1,13 @@
 <?php
 
 use App\Http\Controllers\Api\TaskController;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\CategoryController;
 
-Route::get('/user', function (Request $request) {
-    return $request->user();
-})->middleware('auth:sanctum');
-
 Route::apiResource('categories', CategoryController::class);
+
+Route::get('tasks/upcoming', [TaskController::class, 'upcoming']);
+Route::get('tasks/recurring', [TaskController::class, 'recurring']);
+
+Route::post('tasks/{task}/toggle', [TaskController::class, 'toggle']);
 Route::apiResource('tasks', TaskController::class);

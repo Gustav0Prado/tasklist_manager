@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Category;
-use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
 use App\Http\Requests\StoreCategoryRequest;
@@ -59,9 +58,6 @@ class CategoryController extends Controller
     public function destroy(Category $category): JsonResponse
     {
         $category->delete();
-        return response()->json([
-            'message' => 'Categoria excluída com sucesso',
-            'category' => $category,
-        ], JsonResponse::HTTP_OK);
+        return response()->json(null, JsonResponse::HTTP_NO_CONTENT);
     }
 }

@@ -6,7 +6,7 @@ Guia de referência para o desenvolvimento. Quando uma decisão mudar, atualize 
 
 ```text
 Navegador (Vue 3 + Vuetify + Tailwind)
-   │  axios  ── JSON ──►  Laravel (API REST, /api/*)  ──► SQLite
+   │  axios  ── JSON ──►  Laravel (API REST, /api/*)  ──► PostgreSQL
    │
    └─ useAlarms: a cada 30 s consulta GET /api/tasks?date=hoje
       e dispara Notification + AlarmDialog na hora marcada
@@ -18,17 +18,21 @@ Navegador (Vue 3 + Vuetify + Tailwind)
 ## 2. Pastas
 
 ```text
-tarefas-app/
-├─ docker-compose.yml
-├─ docker/backend/{Dockerfile,entrypoint.sh}
-├─ architecture.md
+tasklist_manager/
+├─ docker-compose.yaml
+├─ docker/initdb/01-create-test-db.sql
+├─ backend/{Dockerfile,entrypoint.sh}
+├─ ARCHITECTURE.md
 ├─ backend/
 │  ├─ app/Http/Controllers/Api/{CategoryController,TaskController}.php
-│  ├─ app/Http/Requests/{StoreTaskRequest,StoreCategoryRequest}.php
-│  ├─ app/Http/Resources/{TaskResource,CategoryResource}.php
+│  ├─ app/Http/Requests/{IndexTaskRequest,StoreTaskRequest,UpdateTaskRequest,ToggleTaskRequest}.php
+│  ├─ app/Http/Requests/{StoreCategoryRequest,UpdateCategoryRequest}.php
+│  ├─ app/Http/Resources/TaskResource.php
 │  ├─ app/Models/{Category,Task,TaskCompletion}.php
-│  ├─ app/Services/RecurrenceService.php
-│  └─ routes/api.php
+│  ├─ config/app.php
+│  ├─ routes/api.php
+│  ├─ tests/Feature/{CategoryTest,TaskTest}.php
+│  └─ phpunit.xml
 └─ frontend/src/
    ├─ App.vue
    ├─ api/                    # http.ts, tasks.ts, categories.ts
@@ -75,29 +79,33 @@ Conclusão de tarefas recorrentes, uma linha por dia.
 | task_id | FK | `cascadeOnDelete` |
 | date | date | dia concluído; único junto com `task_id` |
 
-## 4. Regra de recorrência (`RecurrenceService`)
+## 4. Regra de recorrência (`Task::occursOn`)
 
-Uma tarefa aparece no dia **D** quando:
+A regra fica no model `Task`, em `occursOn(string $date)`. Uma tarefa aparece no dia **D** quando:
 
 | Tipo | Aparece quando |
 |---|---|
-| `none` | `date == D`, ou `date` é nulo e a tarefa ainda não foi concluída (aparece em Hoje) |
+| `none` | `date == D`, ou `date` é nulo e D é hoje (aparece em Hoje, concluída ou não) |
 | `daily` | `D >= date` (ou `date` nulo: todo dia) |
 | `weekly` | `D >= date` e o dia da semana de D está em `recurrence_days` |
-| `monthly` | `D >= date` e `dia(D) == dia(date)` |
+| `monthly` | `D >= date` e `dia(D) == min(dia(date), diasNoMês(D))` |
+
+Em `monthly`, o dia 31 cai no último dia dos meses mais curtos (fevereiro, abril, junho, setembro e novembro). `monthly` exige `date`; `daily` e `weekly` aceitam `date` nulo e começam imediatamente. `none` sem data aparece apenas em Hoje e não entra em `GET /tasks/upcoming`.
 
 `done` na ocorrência:
 - Se `none`, vale `is_done`.
 - Senão, existe linha em `task_completions` com `(task_id, D)`.
+
+O `occurrence_date` não é calculado pelo model: ele é a data consultada pelo endpoint (`index`, `upcoming` ou `toggle`) e é formatado pelo `TaskResource`.
 
 Tarefa só com horário e sem data: use `daily` com `time` preenchido.
 
 ## 5. API
 
 Convenções:
-- Datas em `YYYY-MM-DD`.
-- Horas em `HH:mm`.
-- Respostas sem o envelope `data` (`JsonResource::withoutWrapping()`).
+- Datas em `YYYY-MM-DD`; horas em `HH:mm`.
+- Respostas sem o envelope `data` do Laravel (`JsonResource::withoutWrapping()`).
+- O `TaskResource` é o único lugar que formata o `Task` retornado ao front.
 - Erros de validação em `422` no formato `{ "message": "...", "errors": { campo: [...] } }`.
 
 Formato do `Task` retornado:
@@ -118,37 +126,44 @@ Formato do `Task` retornado:
 }
 ```
 
-Fora das listagens por data (`POST`, `PUT`, `GET /tasks/{id}`), `occurrence_date` é `null` e `done` vem de `is_done`.
+`occurrence_date` e `done`:
+- Em `GET /tasks`, `GET /tasks/upcoming` e `POST /tasks/{id}/toggle`, `occurrence_date` é o dia da ocorrência listada e `done` é o estado daquela ocorrência (`task_completions` para recorrentes, `is_done` para `none`).
+- Em `POST /tasks`, `PUT /tasks/{id}` e `GET /tasks/{id}`, `occurrence_date` é `null` e `done` vem de `is_done`.
 
 | Método | Rota | Corpo / query | Resposta |
 |---|---|---|---|
 | GET | `/api/categories` | | `Category[]` |
-| POST | `/api/categories` | `{ name, color }` | `201 Category` |
-| PUT | `/api/categories/{id}` | `{ name?, color? }` | `Category` |
+| POST | `/api/categories` | `{ name, color }` | `201 { message, category }` |
+| GET | `/api/categories/{id}` | | `Category` |
+| PUT | `/api/categories/{id}` | `{ name?, color? }` | `{ message, category }` |
 | DELETE | `/api/categories/{id}` | | `204` |
-| GET | `/api/tasks` | `?date=YYYY-MM-DD&category_id=` | `Task[]` com as recorrências do dia, ordenadas por hora |
-| GET | `/api/tasks/upcoming` | | `Task[]` dos próximos 7 dias, com `occurrence_date` |
+| GET | `/api/tasks` | `?date=YYYY-MM-DD&category_id=` | `Task[]` das ocorrências do dia (padrão: hoje), ordenadas por hora |
+| GET | `/api/tasks/upcoming` | | `Task[]` das ocorrências de hoje até hoje + 6, com `occurrence_date` de cada dia |
 | GET | `/api/tasks/recurring` | | `Task[]` com `recurrence_type != none` |
-| POST | `/api/tasks` | `TaskPayload` | `201 Task` |
+| POST | `/api/tasks` | `TaskPayload` | `201 { message, task }` |
 | GET | `/api/tasks/{id}` | | `Task` |
-| PUT | `/api/tasks/{id}` | `Partial<TaskPayload>` | `Task` |
-| DELETE | `/api/tasks/{id}` | | `204` |
+| PUT | `/api/tasks/{id}` | `Partial<TaskPayload>` | `{ message, task }` |
+| DELETE | `/api/tasks/{id}` | | `204` sem corpo |
 | POST | `/api/tasks/{id}/toggle` | `{ date }` | `Task` da ocorrência, com `done` invertido |
 
-Validação de `StoreTaskRequest`:
+Regras de `GET /tasks`:
+- Busca SQL grosseira (`date IS NULL OR date <= D`), filtro final por `Task::occursOn(D)` e ordenação por `time`.
+- Inclui `daily`, `weekly` e `monthly` iniciadas em D ou antes.
+- Inclui `none` com `date == D` e `none` sem data no dia de hoje.
+- `category_id` é validado com `exists:categories,id`.
+
+Validação de `StoreTaskRequest` e `UpdateTaskRequest`:
 - `title` obrigatório (máx. 120).
 - `category_id` existente e opcional.
-- `date` em `Y-m-d`.
+- `date` em `Y-m-d` e opcional. No `StoreTaskRequest`, é obrigatório apenas para `monthly`; `daily`, `weekly` e `none` aceitam `null`. No `UpdateTaskRequest`, é obrigatório apenas ao transformar uma tarefa sem data em `monthly`.
 - `time` em `H:i`.
 - `recurrence_type` em `none,daily,weekly,monthly`.
-- `recurrence_days` obrigatório se `weekly` (lista de 0 a 6).
+- `recurrence_days` obrigatório se `weekly`, com cada item entre 0 e 6.
+- No update, os demais campos são opcionais (`sometimes`).
+
+Datas e horários usam o timezone definido em `APP_TIMEZONE` (`America/Sao_Paulo` no `.env`), lido por `config/app.php`.
 
 Ajustes únicos no Laravel:
-
-```php
-// app/Providers/AppServiceProvider.php, método boot()
-\Illuminate\Http\Resources\Json\JsonResource::withoutWrapping();
-```
 
 ```php
 // config/cors.php (depois de php artisan config:publish cors)
@@ -212,16 +227,17 @@ docker compose logs -f    # acompanha os logs
 docker compose down       # derruba tudo
 ```
 
-- O back-end roda `composer install`, gera a chave, cria o SQLite e roda as migrations ao iniciar (`docker/backend/entrypoint.sh`).
+- O PostgreSQL 17 sobe com os dados persistidos em `./postgres_data`.
+- O back-end roda `composer install` (se necessário), gera a `APP_KEY` e executa as migrations ao iniciar (`backend/entrypoint.sh`). O banco de testes `tasklist_test` é criado automaticamente por `docker/initdb/01-create-test-db.sql` em volumes novos; em volumes antigos, crie-o uma vez com `docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" tasklist_test'`.
 - O front roda `npm install` e `npm run dev` com `VITE_API_URL=http://localhost:8000/api`.
-- Os projetos precisam existir antes (`composer create-project` e `npm create vue`).
-- Comandos pontuais: `docker compose exec backend php artisan make:model ...`
+- Comandos pontuais: `docker compose exec backend php artisan ...` e `docker compose exec backend php artisan test` (o `phpunit.xml` força `tasklist_test`).
+- O CI (`.github/workflows/tests.yml`) roda a suíte em um PostgreSQL 16 efêmero.
 
 ## 11. Ordem de implementação
 
 1. Migrations e models (`categories`, `tasks`, `task_completions`) e seeder com as categorias padrão.
 2. `CategoryController` + rotas.
-3. `RecurrenceService` + `GET /tasks`, com testes.
+3. `Task::occursOn()` + `GET /tasks`, com testes.
 4. `POST/PUT/DELETE /tasks` e `toggle`.
 5. Front: `TodayView` + `TaskList` + `TaskItem` com `toggle`.
 6. `TaskDialog` com os pickers e `RecurrenceSelect`.
