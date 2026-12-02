@@ -14,8 +14,16 @@ class CategoryTest extends TestCase
 
     public function test_can_list_categories(): void
     {
+        $categories = Category::factory()->count(3)->create();
+
         $response = $this->getJson('/api/categories');
-        $response->assertOk();
+        $response->assertOk()
+            ->assertJsonCount(3)
+            ->assertJsonFragment([
+                'id' => $categories[0]->id,
+                'name' => $categories[0]->name,
+                'color' => $categories[0]->color,
+            ]);
     }
 
     public function test_create_categories(): void
@@ -80,7 +88,7 @@ class CategoryTest extends TestCase
         $category = Category::factory()->create();
 
         $response = $this->deleteJson("/api/categories/{$category->id}");
-        $response->assertOk();
+        $response->assertNoContent();
 
         $this->assertDatabaseMissing('categories', [
            'id' => $category->id,

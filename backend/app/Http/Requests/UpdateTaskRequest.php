@@ -27,12 +27,25 @@ class UpdateTaskRequest extends FormRequest
             'title'             => ['sometimes', 'required', 'string', 'max:120'],
             'notes'             => ['sometimes', 'nullable', 'string'],
             'category_id'       => ['sometimes', 'nullable', 'exists:categories,id'],
-            'date'              => ['sometimes', 'nullable', 'date_format:Y-m-d'],
+            'date'              => [
+                'nullable',
+                'date_format:Y-m-d',
+                Rule::requiredIf(function () {
+                    if ($this->input('recurrence_type') !== 'monthly') {
+                        return false;
+                    }
+
+                    if ($this->has('date')) {
+                        return ! $this->filled('date');
+                    }
+
+                    return $this->route('task')?->date === null;
+                }),
+            ],
             'time'              => ['sometimes', 'nullable', 'date_format:H:i'],
             'recurrence_type'   => ['sometimes', 'required', Rule::in(['none', 'daily', 'weekly', 'monthly'])],
-            'recurrence_days'   => ['sometimes', 'nullable', 'array'],
+            'recurrence_days'   => ['required_if:recurrence_type,weekly', 'nullable', 'array', 'min:1'],
             'recurrence_days.*' => ['integer', 'between:0,6'],
-            'is_done'           => ['sometimes', 'boolean'],
         ];
     }
 }
