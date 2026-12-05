@@ -6,7 +6,7 @@
 services:
   db:
     image: postgres:17
-    restart: unless-stopped
+    restart: on-failure
     environment:
       POSTGRES_DB: ${DB_DATABASE}
       POSTGRES_USER: ${DB_USERNAME}
@@ -23,7 +23,7 @@ services:
   backend:
     build:
       context: ./backend
-    restart: unless-stopped
+    restart: on-failure
     user: "${DOCKER_USER:-1000:1000}"
     ports:
       - "8000:8000"
@@ -39,7 +39,7 @@ services:
 
   frontend:
     image: node:lts-alpine
-    restart: unless-stopped
+    restart: on-failure
     user: "${DOCKER_USER:-1000:1000}"
     working_dir: /app
     environment:
