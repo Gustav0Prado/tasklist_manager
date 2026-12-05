@@ -1,0 +1,24 @@
+export interface Category {
+  id: number,
+  name: string,
+  color: string
+}
+
+export type RecurrenceType = 'none' | 'daily' | 'weekly' | 'monthly'
+
+export interface Task {
+  id: number,
+  title: string,
+  notes: string | null,
+  category_id: number | null,
+  category: Category | null,
+  date: string | null,
+  time: string | null,
+  recurrence_type: RecurrenceType
+  recurrence_days: number[] | null,
+  done: boolean
+  ocurrence_date: string | null
+}
+
+export type TaskPayload = Omit<Task, 'id' | 'category' | 'done' | 'ocurrence_date'>;
+export type CategoryPayload = Omit<Category, 'id'>;
