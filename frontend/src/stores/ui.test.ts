@@ -53,6 +53,15 @@ describe("UI Store", () => {
 
       expect(ui.snackbar.text).toStrictEqual("Tarefa salva");
       expect(ui.snackbar.type).toStrictEqual("success");
-      expect(ui.snackbar.visible).toStrictEqual(true);
+      expect(ui.snackbar.show).toStrictEqual(true);
+   });
+
+   it("deve fechar a snackbar", () => {
+      const ui = useUiStore();
+
+      ui.notify("Tarefa salva");
+      ui.closeSnackbar();
+
+      expect(ui.snackbar.show).toStrictEqual(false);
    });
 });

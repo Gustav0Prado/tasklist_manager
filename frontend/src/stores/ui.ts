@@ -12,13 +12,13 @@ export const useUiStore = defineStore("ui", () => {
    const alarmTask = ref<Task | null>(null);
 
    const snackbar: {
+      show: boolean;
       text: string;
       type: NotificationType;
-      visible: boolean;
    } = reactive({
+      show: false,
       text: "",
       type: "success",
-      visible: false,
    });
 
    function openTask(task?: Task) {
@@ -38,7 +38,11 @@ export const useUiStore = defineStore("ui", () => {
    function notify(text?: string, type?: NotificationType) {
       snackbar.text = text ?? "";
       snackbar.type = type ?? "success";
-      snackbar.visible = true;
+      snackbar.show = true;
+   }
+
+   function closeSnackbar() {
+      snackbar.show = false;
    }
 
    return {
@@ -53,5 +57,6 @@ export const useUiStore = defineStore("ui", () => {
       openCategory,
       showAlarm,
       notify,
+      closeSnackbar,
    };
 });

@@ -45,58 +45,59 @@ tasklist_manager/
    ├─ stores/                 # ui.ts, tasks.ts, categories.ts
    ├─ styles/                 # layers.css, tailwind.css
    ├─ types/index.ts
-   └─ views/
+   └─ views/                  # TodayView, UpcomingView, RecurringView, CategoriesView, SettingsView
 ```
 
 ## 3. Modelo de dados
 
 **categories**
 
-| Coluna | Tipo | Observação |
-|---|---|---|
-| id | bigint | |
-| name | string(40) | único |
-| color | string(7) | hex, ex.: `#4b5bd6` |
-| is_protected | boolean | se `true`, a categoria não pode ser excluída pela API |
+| Coluna       | Tipo       | Observação                                                                                                                                    |
+| ------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| id           | bigint     |                                                                                                                                               |
+| name         | string(40) | único                                                                                                                                         |
+| color        | string(7)  | hex, ex.: `#4b5bd6`                                                                                                                           |
+| is_protected | boolean    | se `true`, a categoria não pode ser excluída pela API (pode ser editada). As categorias do seeder são protegidas; as criadas pelo usuário não |
 
 **tasks**
 
-| Coluna | Tipo | Observação |
-|---|---|---|
-| id | bigint | |
-| title | string(120) | obrigatório |
-| notes | text, null | |
-| category_id | FK, null | `nullOnDelete`: apagar a categoria não apaga a tarefa |
-| date | date, null | data da tarefa, ou data de início se for recorrente |
-| time | string(5), null | `HH:mm` |
-| recurrence_type | string | `none`, `daily`, `weekly`, `monthly` |
-| recurrence_days | json, null | lista de 0 (domingo) a 6 (sábado), só em `weekly` |
-| is_done | boolean | usado só quando `recurrence_type = none` |
+| Coluna          | Tipo            | Observação                                            |
+| --------------- | --------------- | ----------------------------------------------------- |
+| id              | bigint          |                                                       |
+| title           | string(120)     | obrigatório                                           |
+| notes           | text, null      |                                                       |
+| category_id     | FK, null        | `nullOnDelete`: apagar a categoria não apaga a tarefa |
+| date            | date, null      | data da tarefa, ou data de início se for recorrente   |
+| time            | string(5), null | `HH:mm`                                               |
+| recurrence_type | string          | `none`, `daily`, `weekly`, `monthly`                  |
+| recurrence_days | json, null      | lista de 0 (domingo) a 6 (sábado), só em `weekly`     |
+| is_done         | boolean         | usado só quando `recurrence_type = none`              |
 
 **task_completions**
 
 Conclusão de tarefas recorrentes, uma linha por dia.
 
-| Coluna | Tipo | Observação |
-|---|---|---|
-| id | bigint | |
-| task_id | FK | `cascadeOnDelete` |
-| date | date | dia concluído; único junto com `task_id` |
+| Coluna  | Tipo   | Observação                               |
+| ------- | ------ | ---------------------------------------- |
+| id      | bigint |                                          |
+| task_id | FK     | `cascadeOnDelete`                        |
+| date    | date   | dia concluído; único junto com `task_id` |
 
 ## 4. Regra de recorrência (`Task::occursOn`)
 
 A regra fica no model `Task`, em `occursOn(string $date)`. Uma tarefa aparece no dia **D** quando:
 
-| Tipo | Aparece quando |
-|---|---|
-| `none` | `date == D`, ou `date` é nulo e D é hoje (aparece em Hoje, concluída ou não) |
-| `daily` | `D >= date` (ou `date` nulo: todo dia) |
-| `weekly` | `D >= date` e o dia da semana de D está em `recurrence_days` |
-| `monthly` | `D >= date` e `dia(D) == min(dia(date), diasNoMês(D))` |
+| Tipo      | Aparece quando                                                               |
+| --------- | ---------------------------------------------------------------------------- |
+| `none`    | `date == D`, ou `date` é nulo e D é hoje (aparece em Hoje, concluída ou não) |
+| `daily`   | `D >= date` (ou `date` nulo: todo dia)                                       |
+| `weekly`  | `D >= date` e o dia da semana de D está em `recurrence_days`                 |
+| `monthly` | `D >= date` e `dia(D) == min(dia(date), diasNoMês(D))`                       |
 
 Em `monthly`, o dia 31 cai no último dia dos meses mais curtos (fevereiro, abril, junho, setembro e novembro). `monthly` exige `date`; `daily` e `weekly` aceitam `date` nulo e começam imediatamente. `none` sem data aparece apenas em Hoje e não entra em `GET /tasks/upcoming`.
 
 `done` na ocorrência:
+
 - Se `none`, vale `is_done`.
 - Senão, existe linha em `task_completions` com `(task_id, D)`.
 
@@ -107,6 +108,7 @@ Tarefa só com horário e sem data: use `daily` com `time` preenchido.
 ## 5. API
 
 Convenções:
+
 - Datas em `YYYY-MM-DD`; horas em `HH:mm`.
 - Respostas sem o envelope `data` do Laravel (`JsonResource::withoutWrapping()`).
 - O `TaskResource` é o único lugar que formata o `Task` retornado ao front.
@@ -116,49 +118,58 @@ Formato do `Task` retornado:
 
 ```json
 {
-  "id": 1,
-  "title": "Revisar PR",
-  "notes": null,
-  "category_id": 2,
-  "category": { "id": 2, "name": "Trabalho", "color": "#4b5bd6" },
-  "date": "2026-12-01",
-  "time": "09:00",
-  "recurrence_type": "weekly",
-  "recurrence_days": [1, 2, 3, 4, 5],
-  "done": false,
-  "occurrence_date": "2026-12-01"
+   "id": 1,
+   "title": "Revisar PR",
+   "notes": null,
+   "category_id": 2,
+   "category": {
+      "id": 2,
+      "name": "Trabalho",
+      "color": "#4b5bd6",
+      "is_protected": true
+   },
+   "date": "2026-12-01",
+   "time": "09:00",
+   "recurrence_type": "weekly",
+   "recurrence_days": [1, 2, 3, 4, 5],
+   "done": false,
+   "occurrence_date": "2026-12-01"
 }
 ```
 
 `occurrence_date` e `done`:
+
 - Em `GET /tasks`, `GET /tasks/upcoming` e `POST /tasks/{id}/toggle`, `occurrence_date` é o dia da ocorrência listada e `done` é o estado daquela ocorrência (`task_completions` para recorrentes, `is_done` para `none`).
 - Em `POST /tasks`, `PUT /tasks/{id}` e `GET /tasks/{id}`, `occurrence_date` é `null` e `done` vem de `is_done`.
+- Em `GET /tasks/recurring`, `occurrence_date` é `null`: essa lista mostra a regra de repetição, não ocorrências, e não tem checkbox.
 
-| Método | Rota | Corpo / query | Resposta |
-|---|---|---|---|
-| GET | `/api/categories` | | `Category[]` |
-| POST | `/api/categories` | `{ name, color }` | `201 { message, category }` |
-| GET | `/api/categories/{id}` | | `Category` |
-| PUT | `/api/categories/{id}` | `{ name?, color? }` | `{ message, category }` |
-| DELETE | `/api/categories/{id}` | | `204`, ou `403` se `is_protected` |
-| GET | `/api/tasks` | `?date=YYYY-MM-DD&category_id=` | `Task[]` das ocorrências do dia (padrão: hoje), ordenadas por hora |
-| GET | `/api/tasks/upcoming` | | `Task[]` das ocorrências de hoje até hoje + 6, com `occurrence_date` de cada dia |
-| GET | `/api/tasks/recurring` | | `Task[]` com `recurrence_type != none` |
-| POST | `/api/tasks` | `TaskPayload` | `201 { message, task }` |
-| GET | `/api/tasks/{id}` | | `Task` |
-| PUT | `/api/tasks/{id}` | `Partial<TaskPayload>` | `{ message, task }` |
-| DELETE | `/api/tasks/{id}` | | `204` sem corpo |
-| POST | `/api/tasks/{id}/toggle` | `{ date }` | `Task` da ocorrência, com `done` invertido |
+| Método | Rota                     | Corpo / query                   | Resposta                                                                         |
+| ------ | ------------------------ | ------------------------------- | -------------------------------------------------------------------------------- |
+| GET    | `/api/categories`        |                                 | `Category[]`                                                                     |
+| POST   | `/api/categories`        | `{ name, color }`               | `201 { message, category }`                                                      |
+| GET    | `/api/categories/{id}`   |                                 | `Category`                                                                       |
+| PUT    | `/api/categories/{id}`   | `{ name?, color? }`             | `{ message, category }`                                                          |
+| DELETE | `/api/categories/{id}`   |                                 | `204`, ou `403` se `is_protected`                                                |
+| GET    | `/api/tasks`             | `?date=YYYY-MM-DD&category_id=` | `Task[]` das ocorrências do dia (padrão: hoje), ordenadas por hora               |
+| GET    | `/api/tasks/upcoming`    |                                 | `Task[]` das ocorrências de hoje até hoje + 6, com `occurrence_date` de cada dia |
+| GET    | `/api/tasks/recurring`   |                                 | `Task[]` com `recurrence_type != none`                                           |
+| POST   | `/api/tasks`             | `TaskPayload`                   | `201 { message, task }`                                                          |
+| GET    | `/api/tasks/{id}`        |                                 | `Task`                                                                           |
+| PUT    | `/api/tasks/{id}`        | `Partial<TaskPayload>`          | `{ message, task }`                                                              |
+| DELETE | `/api/tasks/{id}`        |                                 | `204` sem corpo                                                                  |
+| POST   | `/api/tasks/{id}/toggle` | `{ date }`                      | `Task` da ocorrência, com `done` invertido                                       |
 
-Categorias com `is_protected = true` não podem ser removidas: o `DELETE` retorna `403`.
+Categorias com `is_protected = true` não podem ser removidas: o `DELETE` retorna `403`. O front esconde o botão de excluir dessas categorias, mas a proteção real é a do back-end. Como há sempre categorias protegidas (seeder), uma lista de categorias vazia no front significa falha de carregamento, nunca "sem categorias".
 
 Regras de `GET /tasks`:
+
 - Busca SQL grosseira (`date IS NULL OR date <= D`), filtro final por `Task::occursOn(D)` e ordenação por `time`.
 - Inclui `daily`, `weekly` e `monthly` iniciadas em D ou antes.
 - Inclui `none` com `date == D` e `none` sem data no dia de hoje.
 - `category_id` é validado com `exists:categories,id`.
 
 Validação de `StoreTaskRequest` e `UpdateTaskRequest`:
+
 - `title` obrigatório (máx. 120).
 - `category_id` existente e opcional.
 - `date` em `Y-m-d` e opcional. No `StoreTaskRequest`, é obrigatório apenas para `monthly`; `daily`, `weekly` e `none` aceitam `null`. No `UpdateTaskRequest`, é obrigatório apenas ao transformar uma tarefa sem data em `monthly`.
@@ -177,55 +188,132 @@ Ajustes únicos no Laravel:
 'allowed_origins' => ['http://localhost:5173'],
 ```
 
-## 6. Rotas do front
+## 6. Telas e rotas do front
 
-| Rota | View | Dados |
-|---|---|---|
-| `/` | redireciona para `/hoje` | |
-| `/hoje` | `TodayView` | `tasksApi.list({ date: hoje })` |
-| `/categoria/:id` | `TodayView` | mesmo, com `category_id = id` (a view copia `route.params.id` para `store.categoryId`) |
-| `/proximas` | `UpcomingView` | `tasksApi.upcoming()` agrupado por `occurrence_date` |
-| `/recorrentes` | `RecurringView` | `tasksApi.recurring()` |
-| `/configuracoes` | `SettingsView` | botão de permissão de notificação |
+### Layout
 
-Criar e editar tarefas e categorias não tem rota: são diálogos globais abertos pela store `ui`.
+- **Sidebar:** só navega entre telas. Não lista categorias.
+   - Telas de tarefas: Hoje, Próximas, Recorrentes.
+   - Tela de categorias.
+   - Tela de configurações.
+- **Telas de listagem** (Hoje, Categoria, Próximas, Recorrentes, Categorias): lista no centro e botão flutuante (FAB) no canto, na cor primária do tema.
+   - Telas de tarefas: o FAB abre o `TaskDialog`.
+   - Tela de categorias: o FAB abre o `CategoryFormDialog`.
+- Criar e editar tarefas e categorias não tem rota: são diálogos globais abertos pela store `ui`.
+- A `v-app-bar` tem só o botão do menu e o título. Não há botão "Nova tarefa" nela: criar é função do FAB.
+
+### Rotas
+
+| Rota             | View                     | Dados                                                                                                                                           |
+| ---------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/`              | redireciona para `/hoje` |                                                                                                                                                 |
+| `/hoje`          | `TodayView`              | `tasksApi.index(hoje)`                                                                                                                          |
+| `/categoria/:id` | `TodayView`              | mesmo, com `category_id = id` (a view copia `route.params.id` para `store.categoryId`). Acessada ao clicar numa categoria na tela de categorias |
+| `/proximas`      | `UpcomingView`           | `tasksApi.upcoming()` agrupado por `occurrence_date`                                                                                            |
+| `/recorrentes`   | `RecurringView`          | `tasksApi.recurring()`, sem checkbox                                                                                                            |
+| `/categorias`    | `CategoriesView`         | `categories.items`: nome, cor, editar, excluir (oculto se `is_protected`)                                                                       |
+| `/configuracoes` | `SettingsView`           | botão de permissão de notificação                                                                                                               |
+| qualquer outra   | redireciona para `/hoje` |                                                                                                                                                 |
 
 ## 7. Componentes
 
-| Componente | Responsabilidade |
-|---|---|
-| `App.vue` | Estrutura (`v-app`), inicia `useAlarms`, carrega categorias, monta os diálogos globais |
-| `AppSidebar` | Links de navegação, lista de categorias com cor, botão "Nova categoria" |
-| `TaskList` | Recebe `tasks`; mostra estado vazio com chamada para criar |
-| `TaskItem` | Checkbox (`toggle`), título, horário, categoria, chip de recorrência, menu editar/excluir |
-| `TaskDialog` | Formulário de criar/editar; usa `editingTask` da store `ui` |
-| `DatePickerField` | Encapsula `v-date-picker` (só dias) e emite `YYYY-MM-DD` |
-| `TimePickerField` | Encapsula o dial (`v-time-picker`) e emite `HH:mm` |
-| `RecurrenceSelect` | Tipo de repetição e, se semanal, os dias da semana |
-| `CategoryFormDialog` | Cria e edita categoria (nome + cor) |
-| `AlarmDialog` | Abre quando `ui.alarmTask` existe; botões "Concluir" e "Adiar 10 min" |
+| Componente           | Responsabilidade                                                                                                                                         |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `App.vue`            | Estrutura (`v-app`), inicia `useAlarms`, carrega categorias, monta os diálogos globais, a snackbar e o `AppFab`                                          |
+| `AppSidebar`         | Links de navegação (tarefas, categorias, configurações)                                                                                                  |
+| `AppFab`             | Botão flutuante. Modo normal: "+" que abre o diálogo da tela atual. Modo retry: ver seção 9                                                              |
+| `TaskList`           | Recebe `tasks`; monta os estados de lista (seção 9)                                                                                                      |
+| `TaskItem`           | Checkbox (`toggle(task)`), título, horário, categoria, chip de recorrência, menu editar/excluir. Não altera a prop `task`: emite eventos e chama a store |
+| `ConfirmDialog`      | Genérico: props de título, mensagem e textos dos botões; `v-model` de abertura; evento `confirm`. Montado uma vez por tela, não por item                 |
+| `TaskDialog`         | Formulário de criar/editar (`TaskPayload`); usa `editingTask` da store `ui`; guarda o "salvando" em variável local                                       |
+| `DatePickerField`    | Encapsula `v-date-picker` (só dias) e emite `YYYY-MM-DD`                                                                                                 |
+| `TimePickerField`    | Encapsula o dial (`v-time-picker`) e emite `HH:mm`                                                                                                       |
+| `RecurrenceSelect`   | Tipo de repetição e, se semanal, os dias da semana                                                                                                       |
+| `CategoryFormDialog` | Cria e edita categoria (`CategoryPayload`: nome e cor)                                                                                                   |
+| `AlarmDialog`        | Abre quando `ui.alarmTask` existe; botões "Concluir" e "Adiar 10 min"                                                                                    |
+
+Tipos do front: `Category` tem `is_protected`; `CategoryPayload` e `TaskPayload` são derivados com `Omit` e não incluem campos calculados pelo back-end.
 
 ## 8. Stores e composables
 
-| Item | Conteúdo |
-|---|---|
-| `stores/ui` | `taskDialog`, `editingTask`, `categoryDialog`, `alarmTask`, `snackbar`, `openTask()`, `showAlarm()`, `notify()` |
-| `stores/tasks` | `tasks`, `loading`, `date`, `categoryId`, `fetch()`, `save()`, `remove()`, `toggle()` (otimista, desfaz em caso de erro) |
-| `stores/categories` | `items`, `fetch()`, `save()`, `remove()` |
-| `composables/useAlarms` | Polling de 30 s em `/tasks?date=hoje`; dispara `Notification` e `ui.showAlarm()` uma vez por tarefa/dia/hora |
+| Item                    | Conteúdo                                                                                                                                                                                               |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `stores/ui`             | `taskDialog`, `editingTask`, `categoryDialog`, `editingCategory`, `alarmTask`, `snackbar { show, text, type }`, `openTask()`, `openCategory()`, `showAlarm()`, `notify(text, type)`, `closeSnackbar()` |
+| `stores/tasks`          | `tasks`, `loading` (nasce `true`), `hasFailed` (nasce `false`), `date`, `categoryId`, `storeFetch()`, `save(task, id?)`, `remove(id)`, `toggle(task)`, `isToggling(task)`                              |
+| `stores/categories`     | `items`, `loading` (nasce `true`), `hasFailed` (nasce `false`), `storeFetch()`, `save()`, `remove()`                                                                                                   |
+| `composables/useAlarms` | Polling de 30 s em `/tasks?date=hoje`; dispara `Notification` e `ui.showAlarm()` uma vez por tarefa/dia/hora                                                                                           |
 
-## 9. Fluxo do alarme
+Regras das stores:
+
+- `save(task, id?)`: com `id` faz `PUT`, sem `id` faz `POST`. Devolve `Promise<boolean>` (`true` = tarefa salva). Em caso de sucesso, mostra a snackbar de sucesso e depois `await storeFetch()`. Se só o `storeFetch` falhar, o `save` continua devolvendo `true`: a tarefa foi salva e o erro da lista aparece pelo próprio `storeFetch`.
+- `remove(id)`: espera a API confirmar e só então tira o item da lista (sem recarregar tudo). Se falhar, a lista não muda.
+- `toggle(task)`: recebe a própria tarefa (o objeto da lista, nunca uma cópia). A data enviada é `task.occurrence_date`, com `date` da store como reserva. Inverte `done` na hora e desfaz se a API falhar. `isToggling` usa uma chave `id:data` para ignorar cliques repetidos enquanto a primeira requisição não termina.
+- Trocar `date` ou `categoryId` limpa a lista antes do `storeFetch`, para a tela não mostrar o dia anterior enquanto carrega.
+- `useAlarms` chama a API direto, sem passar pelas stores: seus erros são ignorados em silêncio e não afetam `hasFailed`.
+
+## 9. Estados da tela e tratamento de erros
+
+### Estados de uma lista
+
+Todas as listas (tarefas e categorias) verificam os estados nesta ordem:
+
+| Ordem | Estado     | Condição                | Área da lista             | FAB                                                             |
+| ----- | ---------- | ----------------------- | ------------------------- | --------------------------------------------------------------- |
+| 1     | Carregando | `loading` e lista vazia | `v-skeleton-loader`       | modo retry com animação, se `hasFailed`; senão "+" desabilitado |
+| 2     | Falha      | `hasFailed`             | vazia, sem texto próprio  | modo retry                                                      |
+| 3     | Vazio      | lista vazia, sem erro   | mensagem "nenhuma tarefa" | "+"                                                             |
+| 4     | Com itens  | lista com itens         | itens                     | "+"                                                             |
+
+Enquanto `loading` está ligado, a troca de dia e as ações de escrita (checkbox, FAB "+") ficam desabilitadas. Com isso, duas buscas nunca se sobrepõem e uma resposta antiga não sobrescreve a nova.
+
+### `storeFetch`
+
+1. `loading = true`.
+2. Sucesso: preenche a lista e `hasFailed = false`.
+3. Falha: lista vazia, `hasFailed = true` e snackbar de erro.
+4. `finally`: `loading = false`.
+
+Só o `storeFetch` liga e desliga `hasFailed`. Erros de `save`, `remove` e `toggle` mostram apenas a snackbar (no `toggle`, a tela volta ao estado anterior; no `save`, o `TaskDialog` ou o `CategoryFormDialog` continua aberto para a pessoa tentar de novo) e não mudam o FAB.
+
+### FAB em modo retry
+
+- Aparece quando `tasks.hasFailed || categories.hasFailed`.
+- Ícone de recarregar, `v-tooltip` e `aria-label` que mudam junto com o ícone ("Tentar de novo" em vez de "Nova tarefa"/"Nova categoria").
+- Fica com animação de carregamento (`loading` do botão) enquanto qualquer `storeFetch` roda.
+- O clique chama os `storeFetch` das duas stores em paralelo (`Promise.all`; eles tratam o próprio erro e não rejeitam).
+- Enquanto está em retry, não há "+": a pessoa precisa recarregar antes de criar algo.
+
+### Troca de tela
+
+Navegar é uma nova tentativa. A cada troca de rota:
+
+- `hasFailed` das duas stores volta a `false` e a snackbar de erro fecha.
+- A tela de destino busca o que precisa: tarefas (nas telas de tarefas) e categorias (sempre que `categories.items` estiver vazio, o que só acontece se o carregamento falhou).
+- A rota `/configuracoes` não busca nada.
+
+### Snackbar
+
+- Uma só, no `App.vue`, centralizada embaixo da tela.
+- `notify(text, type)` com `type` em `success | error | warning | info`; o `type` vira a cor.
+- Quem renderiza decide o tempo: `error` não fecha sozinha (`timeout` desativado); os demais fecham em 3 s.
+- Ícone de fechar no canto superior direito (X). Um `notify` novo substitui o atual.
+- Fecha automaticamente quando `hasFailed` volta a `false` (por um `watch`), desde que nenhum `storeFetch` esteja rodando e o tipo atual seja `error`. Esse filtro por tipo impede que o watch feche uma mensagem de sucesso recém-aberta.
+- Erros de `save` aparecem na snackbar mesmo com o diálogo aberto; confirme em teste que ela fica visível acima do diálogo.
+
+## 10. Fluxo do alarme
 
 1. `App.vue` chama `useAlarms()` ao montar.
 2. A cada 30 s, busca as tarefas de hoje e procura as não concluídas cuja hora está dentro de uma janela de 2 minutos.
 3. Para cada uma ainda não disparada: cria a `Notification` (se a permissão foi concedida) e define `ui.alarmTask`.
-4. `AlarmDialog` abre. "Concluir" chama `tasksStore.toggle()`; "Adiar 10 min" fecha o diálogo e programa novo disparo daqui a 10 minutos.
+4. `AlarmDialog` abre.
+   - "Concluir": chama `toggle(task)` e depois `storeFetch()`, porque a tarefa do alarme não é o objeto da lista na tela.
+   - "Adiar 10 min": fecha o diálogo e guarda em memória o horário do novo disparo. Recarregar a página perde o adiamento.
 
 A permissão de notificação deve ser pedida por um clique do usuário (`askNotificationPermission()` na tela de configurações).
 
 Com a aba fechada não há alarme; isso exigiria Service Worker e Web Push.
 
-## 10. Docker
+## 11. Docker
 
 ```bash
 docker compose up -d      # sobe backend (8000) e frontend (5173)
@@ -239,39 +327,41 @@ docker compose down       # derruba tudo
 - Comandos pontuais: `docker compose exec backend php artisan ...` e `docker compose exec backend php artisan test` (o `phpunit.xml` força `tasklist_test`).
 - O CI roda na branch `develop`: `.github/workflows/backend-tests.yml` executa a suíte Laravel em um PostgreSQL 16 efêmero e `.github/workflows/frontend-tests.yml` executa os testes Vitest e o build do front.
 
-## 11. Ordem de implementação
+## 12. Ordem de implementação
 
-1. Migrations e models (`categories`, `tasks`, `task_completions`) e seeder com as categorias padrão.
+1. Migrations e models (`categories`, `tasks`, `task_completions`) e seeder com as categorias padrão (protegidas).
 2. `CategoryController` + rotas.
 3. `Task::occursOn()` + `GET /tasks`, com testes.
 4. `POST/PUT/DELETE /tasks` e `toggle`.
-5. Front: `TodayView` + `TaskList` + `TaskItem` com `toggle`.
-6. `TaskDialog` com os pickers e `RecurrenceSelect`.
-7. Categorias no `AppSidebar` e `CategoryFormDialog`.
-8. `UpcomingView` e `RecurringView`.
-9. `useAlarms`, `AlarmDialog` e `SettingsView`.
+5. Front: stores (`ui`, `tasks`, `categories`) com `loading` e `hasFailed`, e `AppSidebar` de navegação.
+6. `TodayView` + `TaskList` + `TaskItem` com `toggle` e `AppFab` no modo "+".
+7. `TaskDialog` com os pickers e `RecurrenceSelect`.
+8. `CategoriesView`, `CategoryFormDialog` e `ConfirmDialog` (usado em tarefas e categorias).
+9. Estados da tela: skeleton, falha com retry no `AppFab` e snackbar persistente.
+10.   `UpcomingView` e `RecurringView`.
+11.   `useAlarms`, `AlarmDialog` e `SettingsView`.
 
 ---
 
-# 12. Organização do GitHub
+# 13. Organização do GitHub
 
 O desenvolvimento será organizado utilizando GitHub Issues, Milestones, Branches e Pull Requests.
 
 A branch `develop` é a branch de integração, onde as funcionalidades são integradas e testadas. A branch `main` mantém as versões estáveis.
 
-## 12.1. Branches
+## 13.1. Branches
 
 Cada funcionalidade ou correção relevante deve ser desenvolvida em uma branch própria, criada a partir da `develop`.
 
 Padrões de nomenclatura:
 
-| Prefixo | Utilização | Exemplo |
-|---|---|---|
-| `feature/` | Novas funcionalidades | `feature/task-crud-api` |
-| `fix/` | Correções | `fix/task-recurrence-date` |
-| `chore/` | Configurações e manutenção | `chore/docker-configuration` |
-| `docs/` | Documentação | `docs/update-architecture` |
-| `test/` | Testes | `test/task-recurrence` |
+| Prefixo    | Utilização                 | Exemplo                      |
+| ---------- | -------------------------- | ---------------------------- |
+| `feature/` | Novas funcionalidades      | `feature/task-crud-api`      |
+| `fix/`     | Correções                  | `fix/task-recurrence-date`   |
+| `chore/`   | Configurações e manutenção | `chore/docker-configuration` |
+| `docs/`    | Documentação               | `docs/update-architecture`   |
+| `test/`    | Testes                     | `test/task-recurrence`       |
 
 Exemplos de branches:
 
@@ -301,27 +391,27 @@ Regras:
 - Evitar branches de longa duração.
 - Após o merge, excluir a branch utilizada.
 
-## 12.2. Labels
+## 13.2. Labels
 
 As labels serão utilizadas para identificar a natureza e a prioridade das issues.
 
-| Label | Utilização |
-|---|---|
-| `backend` | Desenvolvimento do Laravel |
-| `frontend` | Desenvolvimento do Vue |
-| `database` | Models, migrations e banco de dados |
-| `testing` | Testes automatizados e manuais |
-| `documentation` | Documentação |
-| `infrastructure` | Docker e configurações do ambiente |
-| `enhancement` | Novas funcionalidades |
-| `bug` | Correções de problemas |
-| `priority: high` | Alta prioridade |
-| `priority: medium` | Média prioridade |
-| `priority: low` | Baixa prioridade |
+| Label              | Utilização                          |
+| ------------------ | ----------------------------------- |
+| `backend`          | Desenvolvimento do Laravel          |
+| `frontend`         | Desenvolvimento do Vue              |
+| `database`         | Models, migrations e banco de dados |
+| `testing`          | Testes automatizados e manuais      |
+| `documentation`    | Documentação                        |
+| `infrastructure`   | Docker e configurações do ambiente  |
+| `enhancement`      | Novas funcionalidades               |
+| `bug`              | Correções de problemas              |
+| `priority: high`   | Alta prioridade                     |
+| `priority: medium` | Média prioridade                    |
+| `priority: low`    | Baixa prioridade                    |
 
 Uma issue pode receber mais de uma label quando necessário.
 
-## 12.3. Fluxo de desenvolvimento
+## 13.3. Fluxo de desenvolvimento
 
 O fluxo padrão para implementar uma funcionalidade será:
 
@@ -340,7 +430,7 @@ Closes #123
 
 O merge deve ocorrer somente após verificar que a implementação atende aos critérios de aceitação.
 
-## 12.4. Templates de Issues e Pull Requests
+## 13.4. Templates de Issues e Pull Requests
 
 ### Issue Template
 
@@ -395,7 +485,7 @@ Os templates podem ser adicionados ao repositório em:
 └── PULL_REQUEST_TEMPLATE.md
 ```
 
-## 12.5. Issues
+## 13.5. Issues
 
 As funcionalidades serão divididas em issues menores, cada uma representando uma entrega identificável.
 
@@ -408,20 +498,20 @@ As issues devem:
 - Ser associadas ao milestone adequado.
 - Indicar dependências de outras issues quando existirem.
 
-## 12.6. Milestones
+## 13.6. Milestones
 
 Os milestones representam as grandes etapas de desenvolvimento. Cada issue deve ser associada ao milestone correspondente.
 
 A ordem de execução será:
 
-| Ordem | Milestone | Objetivo |
-|---|---|---|
-| 1 | M0 — Project Setup | Estrutura inicial e ambiente Docker |
-| 2 | M1 — Backend Foundation | Banco de dados, models e categorias |
-| 3 | M2 — Tasks API | Tarefas, recorrências e conclusões |
-| 4 | M3 — Frontend Foundation | Estrutura Vue, stores e navegação |
-| 5 | M4 — Task Management UI | Interface de tarefas e categorias |
-| 6 | M5 — Advanced Features | Próximas tarefas, recorrências e alarmes |
+| Ordem | Milestone                | Objetivo                                 |
+| ----- | ------------------------ | ---------------------------------------- |
+| 1     | M0 — Project Setup       | Estrutura inicial e ambiente Docker      |
+| 2     | M1 — Backend Foundation  | Banco de dados, models e categorias      |
+| 3     | M2 — Tasks API           | Tarefas, recorrências e conclusões       |
+| 4     | M3 — Frontend Foundation | Estrutura Vue, stores e navegação        |
+| 5     | M4 — Task Management UI  | Interface de tarefas e categorias        |
+| 6     | M5 — Advanced Features   | Próximas tarefas, recorrências e alarmes |
 
 A conclusão de um milestone indica que suas issues foram implementadas e integradas à `develop`.
 
