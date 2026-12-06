@@ -1,85 +1,96 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { http } from "./http";
 import { categoriesApi } from "./categories";
-import type { Category } from "../types";
+import type { Category, CategoryPayload } from "../types";
 import type { AxiosResponse } from "axios";
 
 vi.mock("./http", () => ({
-  http: {
-    get: vi.fn(),
-    post: vi.fn(),
-    put: vi.fn(),
-    delete: vi.fn(),
-  },
+   http: {
+      get: vi.fn(),
+      post: vi.fn(),
+      put: vi.fn(),
+      delete: vi.fn(),
+   },
 }));
 
 describe("categoriesApi", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+   beforeEach(() => {
+      vi.clearAllMocks();
+   });
 
-  const mockTask = {
-    id: 1,
-    name: "Teste",
-    color: "#FFFFFFF",
-  } as Category;
+   const mockCategory: Category = {
+      id: 1,
+      name: "Teste",
+      color: "#FFFFFF",
+      is_protected: false,
+   };
 
-  it("index: deve buscar categorias", async () => {
-    vi.mocked(http.get).mockResolvedValue({
-      data: [mockTask],
-    } as AxiosResponse<Category[]>);
+   const mockPayload: CategoryPayload = {
+      name: "Teste",
+      color: "#FFFFFF",
+   };
 
-    const result = await categoriesApi.index();
+   it("index: deve buscar categorias", async () => {
+      vi.mocked(http.get).mockResolvedValue({
+         data: [mockCategory],
+      } as AxiosResponse<Category[]>);
 
-    expect(http.get).toHaveBeenCalledWith("/api/categories");
+      const result = await categoriesApi.index();
 
-    expect(result).toEqual([mockTask]);
-  });
+      expect(http.get).toHaveBeenCalledWith("/api/categories");
 
-  it("show: deve buscar uma categoria pelo ID", async () => {
-    vi.mocked(http.get).mockResolvedValue({
-      data: mockTask,
-    } as AxiosResponse<Category>);
+      expect(result).toEqual([mockCategory]);
+   });
 
-    const result = await categoriesApi.show(1);
+   it("show: deve buscar uma categoria pelo ID", async () => {
+      vi.mocked(http.get).mockResolvedValue({
+         data: mockCategory,
+      } as AxiosResponse<Category>);
 
-    expect(http.get).toHaveBeenCalledWith("/api/categories/1");
+      const result = await categoriesApi.show(1);
 
-    expect(result).toEqual(mockTask);
-  });
+      expect(http.get).toHaveBeenCalledWith("/api/categories/1");
 
-  it("create: deve criar uma categoria", async () => {
-    vi.mocked(http.post).mockResolvedValue({
-      data: mockTask,
-    } as AxiosResponse<Category>);
+      expect(result).toEqual(mockCategory);
+   });
 
-    const result = await categoriesApi.create(mockTask);
+   it("create: deve criar uma categoria", async () => {
+      vi.mocked(http.post).mockResolvedValue({
+         data: {
+            message: "Categoria criada com sucesso",
+            category: mockCategory,
+         },
+      } as AxiosResponse<{ message: string; category: Category }>);
 
-    expect(http.post).toHaveBeenCalledWith("/api/categories", mockTask);
+      const result = await categoriesApi.create(mockPayload);
 
-    expect(result).toEqual(mockTask);
-  });
+      expect(http.post).toHaveBeenCalledWith("/api/categories", mockPayload);
 
-  it("update: deve atualizar uma categoria", async () => {
-    vi.mocked(http.put).mockResolvedValue({
-      data: mockTask,
-    } as AxiosResponse<Category>);
+      expect(result).toEqual(mockCategory);
+   });
 
-    const result = await categoriesApi.update(1, mockTask);
+   it("update: deve atualizar uma categoria", async () => {
+      vi.mocked(http.put).mockResolvedValue({
+         data: {
+            message: "Categoria atualizada com sucesso",
+            category: mockCategory,
+         },
+      } as AxiosResponse<{ message: string; category: Category }>);
 
-    expect(http.put).toHaveBeenCalledWith("/api/categories/1", mockTask);
+      const result = await categoriesApi.update(1, mockPayload);
 
-    expect(result).toEqual(mockTask);
-  });
+      expect(http.put).toHaveBeenCalledWith("/api/categories/1", mockPayload);
 
-  it("destroy: deve excluir uma categoria", async () => {
-    vi.mocked(http.delete).mockResolvedValue({
-      data: null
-    });
+      expect(result).toEqual(mockCategory);
+   });
 
-    const result = await categoriesApi.destroy(1);
+   it("destroy: deve excluir uma categoria", async () => {
+      vi.mocked(http.delete).mockResolvedValue({
+         data: null,
+      });
 
-    expect(http.delete).toHaveBeenCalledWith("/api/categories/1");
-  });
+      await categoriesApi.destroy(1);
 
+      expect(http.delete).toHaveBeenCalledWith("/api/categories/1");
+   });
 });

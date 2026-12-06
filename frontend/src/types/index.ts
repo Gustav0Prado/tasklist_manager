@@ -2,7 +2,10 @@ export interface Category {
    id: number;
    name: string;
    color: string;
+   is_protected: boolean;
 }
+
+export type TaskCategory = Pick<Category, "id" | "name" | "color">;
 
 export type RecurrenceType = "none" | "daily" | "weekly" | "monthly";
 export type NotificationType = "success" | "error" | "warning" | "info";
@@ -12,7 +15,7 @@ export interface Task {
    title: string;
    notes: string | null;
    category_id: number | null;
-   category: Category | null;
+   category: TaskCategory | null;
    date: string | null;
    time: string | null;
    recurrence_type: RecurrenceType;
@@ -25,4 +28,4 @@ export type TaskPayload = Omit<
    Task,
    "id" | "category" | "done" | "occurrence_date"
 >;
-export type CategoryPayload = Omit<Category, "id">;
+export type CategoryPayload = Omit<Category, "id" | "is_protected">;
