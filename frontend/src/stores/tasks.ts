@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import { format } from "date-fns";
 import { type Task, type TaskPayload } from "@/types";
 import { tasksApi } from "@/api/tasks";
@@ -10,10 +10,15 @@ export const useTasksStore = defineStore("tasks", () => {
    const ui = useUiStore();
 
    const tasks = ref<Task[]>([]);
-   const loading = ref<boolean>(false);
+   const loading = ref<boolean>(true);
+   const hasFailed = ref<boolean>(false);
    const date = ref<string>(format(new Date(), "yyyy-MM-dd"));
    const categoryId = ref<number | null>(null);
    const toggling = ref(new Set<string>());
+
+   watch([date, categoryId], () => {
+      tasks.value = [];
+   });
 
    async function storeFetch() {
       loading.value = true;
@@ -23,7 +28,10 @@ export const useTasksStore = defineStore("tasks", () => {
             date.value,
             categoryId.value ?? undefined,
          );
+         hasFailed.value = false;
       } catch (e) {
+         tasks.value = [];
+         hasFailed.value = true;
          ui.notify(apiError(e), "error");
       } finally {
          loading.value = false;
@@ -43,7 +51,6 @@ export const useTasksStore = defineStore("tasks", () => {
 
          return true;
       } catch (e) {
-         console.error(e);
          ui.notify(apiError(e), "error");
          return false;
       }
@@ -54,7 +61,7 @@ export const useTasksStore = defineStore("tasks", () => {
          await tasksApi.destroy(id);
          ui.notify("Tarefa removida com sucesso!", "success");
 
-         await storeFetch();
+         tasks.value = tasks.value.filter((task) => task.id !== id);
       } catch (e) {
          ui.notify(apiError(e), "error");
       }
@@ -88,6 +95,7 @@ export const useTasksStore = defineStore("tasks", () => {
    return {
       tasks,
       loading,
+      hasFailed,
       date,
       categoryId,
 
