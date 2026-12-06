@@ -4,8 +4,6 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Foundation\Testing\WithFaker;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Tests\TestCase;
 
 class CategoryTest extends TestCase
@@ -14,32 +12,33 @@ class CategoryTest extends TestCase
 
     public function test_can_list_categories(): void
     {
-        $categories = Category::factory()->count(3)->create();
+        $seededCategories = Category::count();
+        $newCategories = 3;
+        $categories = Category::factory()->count($newCategories)->create();
 
-        $response = $this->getJson('/api/categories');
-        $response->assertOk()
-            ->assertJsonCount(3)
+        $response = $this->getJson("/api/categories");
+        $response
+            ->assertOk()
+            ->assertJsonCount($newCategories + $seededCategories)
             ->assertJsonFragment([
-                'id' => $categories[0]->id,
-                'name' => $categories[0]->name,
-                'color' => $categories[0]->color,
+                "id" => $categories[0]->id,
+                "name" => $categories[0]->name,
+                "color" => $categories[0]->color,
             ]);
     }
 
     public function test_create_categories(): void
     {
         $data = [
-            'name' => 'Estudos',
-            'color' => '#1A1250',
+            "name" => "Estudos",
+            "color" => "#1A1250",
         ];
 
-        $response = $this->postJson('/api/categories', $data);
+        $response = $this->postJson("/api/categories", $data);
 
-        $response
-            ->assertCreated()
-            ->assertJsonFragment($data);
+        $response->assertCreated()->assertJsonFragment($data);
 
-        $this->assertDatabaseHas('categories', $data);
+        $this->assertDatabaseHas("categories", $data);
     }
 
     public function test_can_show_category(): void
@@ -47,12 +46,11 @@ class CategoryTest extends TestCase
         $category = Category::factory()->create();
         $response = $this->getJson("/api/categories/{$category->id}");
 
-        $response->assertOk()
-            ->assertJson([
-                'id' => $category->id,
-                'name' => $category->name,
-                'color' => $category->color,
-            ]);
+        $response->assertOk()->assertJson([
+            "id" => $category->id,
+            "name" => $category->name,
+            "color" => $category->color,
+        ]);
     }
 
     public function test_can_update_category(): void
@@ -60,26 +58,25 @@ class CategoryTest extends TestCase
         $category = Category::factory()->create();
 
         $data = [
-            'name' => fake()->name(),
-            'color' => fake()->hexColor(),
+            "name" => fake()->name(),
+            "color" => fake()->hexColor(),
         ];
 
         $response = $this->putJson("/api/categories/{$category->id}", $data);
 
-        $response->assertOk()
-            ->assertJson([
-                'message' => 'Categoria atualizada com sucesso',
-                'category' => [
-                    'id' => $category->id,
-                    'name' => $data['name'],
-                    'color' => $data['color'],
-                ],
-            ]);
+        $response->assertOk()->assertJson([
+            "message" => "Categoria atualizada com sucesso",
+            "category" => [
+                "id" => $category->id,
+                "name" => $data["name"],
+                "color" => $data["color"],
+            ],
+        ]);
 
-        $this->assertDatabaseHas('categories', [
-            'id' => $category->id,
-            'name' => $data['name'],
-            'color' => $data['color'],
+        $this->assertDatabaseHas("categories", [
+            "id" => $category->id,
+            "name" => $data["name"],
+            "color" => $data["color"],
         ]);
     }
 
@@ -90,26 +87,44 @@ class CategoryTest extends TestCase
         $response = $this->deleteJson("/api/categories/{$category->id}");
         $response->assertNoContent();
 
-        $this->assertDatabaseMissing('categories', [
-           'id' => $category->id,
+        $this->assertDatabaseMissing("categories", [
+            "id" => $category->id,
         ]);
     }
 
     public function test_cannot_create_category_with_invalid_data(): void
     {
+        $seededCategories = Category::count();
+
         $data = [
-            'name' => 'Estudos',
-            'color' => 'Invalid_color_XXXX',
+            "name" => "Estudos",
+            "color" => "Invalid_color_XXXX",
         ];
 
-        $response = $this->postJson('/api/categories', $data);
+        $response = $this->postJson("/api/categories", $data);
         $response->assertUnprocessable()->assertJsonValidationErrors([
-            'color' => [
-                'The color field must be 7 characters.',
-                'The color field format is invalid.',
+            "color" => [
+                "The color field must be 7 characters.",
+                "The color field format is invalid.",
             ],
         ]);
 
-        $this->assertDatabaseCount('categories', 0);
+        $this->assertDatabaseCount("categories", $seededCategories);
+    }
+
+    public function test_cant_delete_default_category(): void
+    {
+        $seededCategories = Category::count();
+        $category = 1;
+
+        $response = $this->deleteJson("/api/categories/{$category}");
+        $response->assertForbidden();
+
+        $this->assertDatabaseCount(
+            "categories",
+            $seededCategories,
+        )->assertDatabaseHas("categories", [
+            "id" => $category,
+        ]);
     }
 }

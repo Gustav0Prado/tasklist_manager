@@ -26,8 +26,10 @@ class DatabaseSeeder extends Seeder
         foreach ($categories as $name => $color) {
             Category::updateOrCreate(
                 ["name" => $name],
-                ["color" => $color],
-                ["is_protected" => true],
+                [
+                    "color" => $color,
+                    "is_protected" => true,
+                ],
             );
         }
     }

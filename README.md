@@ -12,10 +12,10 @@ Aplicativo web monousuário para acompanhar tarefas em formato de checklist, com
 
 ## Tecnologias
 
-| Camada | Tecnologias |
-|---|---|
+| Camada    | Tecnologias                                                                        |
+| --------- | ---------------------------------------------------------------------------------- |
 | Front-end | Vue 3, TypeScript, Vite, Vue Router, Pinia, Vuetify, Tailwind CSS, Axios, date-fns |
-| Back-end | Laravel (API REST), PostgreSQL 17 |
+| Back-end  | Laravel (API REST), PostgreSQL 17                                                  |
 
 ## Estrutura
 
@@ -45,7 +45,7 @@ docker compose logs -f
 - Front-end: `http://localhost:5173`
 - PostgreSQL: banco `tasklist`, com os dados persistidos em `./postgres_data`.
 
-O `entrypoint.sh` do back-end instala as dependências (se necessário), gera a `APP_KEY` e executa as migrations antes de subir o servidor. O banco de testes `tasklist_test` é criado automaticamente por `docker/initdb/01-create-test-db.sql` quando o volume do PostgreSQL está vazio. Em um volume já existente, crie-o uma vez:
+O `entrypoint.sh` do back-end instala as dependências (se necessário), gera a `APP_KEY` e recria o schema com `migrate:fresh --seed` antes de subir o servidor. Como o `migrate:fresh` apaga as tabelas existentes, os dados do banco são perdidos a cada reinicialização do container do back-end. O banco de testes `tasklist_test` é criado automaticamente por `docker/initdb/01-create-test-db.sql` quando o volume do PostgreSQL está vazio. Em um volume já existente, crie-o uma vez:
 
 ```bash
 docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" tasklist_test'
@@ -72,14 +72,13 @@ A API fica disponível em `http://localhost:8000/api`.
 ```bash
 cd frontend
 npm install
-cp .env.example .env
 npm run dev
 ```
 
-O arquivo `frontend/.env` define o endereço da API:
+O arquivo `frontend/.env` é opcional e permite sobrescrever o endereço padrão da API (`http://localhost:8000`):
 
 ```
-VITE_API_URL=http://localhost:8000/api
+VITE_API_URL=http://localhost:8000
 ```
 
 A aplicação abre em `http://localhost:5173`. O back-end precisa liberar essa origem no CORS (`config/cors.php`).
@@ -88,21 +87,23 @@ A aplicação abre em `http://localhost:5173`. O back-end precisa liberar essa o
 
 Todas as datas trafegam como `YYYY-MM-DD` e os horários como `HH:mm`. As respostas não usam o envelope `data` do Laravel.
 
-| Método | Rota | Descrição | Resposta |
-|---|---|---|---|
-| GET | `/api/categories` | Lista categorias | `200 Category[]` |
-| POST | `/api/categories` | Cria uma categoria | `201 { message, category }` |
-| GET | `/api/categories/{id}` | Detalha uma categoria | `200 Category` |
-| PUT | `/api/categories/{id}` | Edita uma categoria | `200 { message, category }` |
-| DELETE | `/api/categories/{id}` | Remove uma categoria | `204` |
-| GET | `/api/tasks` | Lista as tarefas que ocorrem na data (`?date=YYYY-MM-DD`, padrão hoje) e/ou na categoria (`?category_id=`) | `200 Task[]`, ordenado por horário |
-| GET | `/api/tasks/upcoming` | Ocorrências dos próximos 7 dias (hoje até hoje + 6) | `200 Task[]`, com `occurrence_date` de cada dia |
-| GET | `/api/tasks/recurring` | Lista as tarefas com `recurrence_type != none` | `200 Task[]` |
-| POST | `/api/tasks` | Cria uma tarefa | `201 { message, task }` |
-| GET | `/api/tasks/{id}` | Detalha uma tarefa | `200 Task` |
-| PUT | `/api/tasks/{id}` | Edita uma tarefa | `200 { message, task }` |
-| DELETE | `/api/tasks/{id}` | Remove uma tarefa | `204` |
-| POST | `/api/tasks/{id}/toggle` | Marca ou desmarca a ocorrência da data enviada | `200 Task` com `done` invertido |
+| Método | Rota                     | Descrição                                                                                                  | Resposta                                        |
+| ------ | ------------------------ | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| GET    | `/api/categories`        | Lista categorias                                                                                           | `200 Category[]`                                |
+| POST   | `/api/categories`        | Cria uma categoria                                                                                         | `201 { message, category }`                     |
+| GET    | `/api/categories/{id}`   | Detalha uma categoria                                                                                      | `200 Category`                                  |
+| PUT    | `/api/categories/{id}`   | Edita uma categoria                                                                                        | `200 { message, category }`                     |
+| DELETE | `/api/categories/{id}`   | Remove uma categoria                                                                                       | `204`, ou `403` se `is_protected`               |
+| GET    | `/api/tasks`             | Lista as tarefas que ocorrem na data (`?date=YYYY-MM-DD`, padrão hoje) e/ou na categoria (`?category_id=`) | `200 Task[]`, ordenado por horário              |
+| GET    | `/api/tasks/upcoming`    | Ocorrências dos próximos 7 dias (hoje até hoje + 6)                                                        | `200 Task[]`, com `occurrence_date` de cada dia |
+| GET    | `/api/tasks/recurring`   | Lista as tarefas com `recurrence_type != none`                                                             | `200 Task[]`                                    |
+| POST   | `/api/tasks`             | Cria uma tarefa                                                                                            | `201 { message, task }`                         |
+| GET    | `/api/tasks/{id}`        | Detalha uma tarefa                                                                                         | `200 Task`                                      |
+| PUT    | `/api/tasks/{id}`        | Edita uma tarefa                                                                                           | `200 { message, task }`                         |
+| DELETE | `/api/tasks/{id}`        | Remove uma tarefa                                                                                          | `204`                                           |
+| POST   | `/api/tasks/{id}/toggle` | Marca ou desmarca a ocorrência da data enviada                                                             | `200 Task` com `done` invertido                 |
+
+Categorias com `is_protected = true` não podem ser removidas: o `DELETE` retorna `403`.
 
 Formato de uma tarefa:
 
@@ -141,8 +142,16 @@ Com a aba aberta, o front-end consulta as tarefas do dia a cada 30 segundos e, n
 
 ## Testes
 
+Backend:
+
 ```bash
 docker compose exec backend php artisan test
 ```
 
-Os testes forçam `DB_CONNECTION=pgsql` e `DB_DATABASE=tasklist_test` no `backend/phpunit.xml`, então o banco de desenvolvimento (`tasklist`) não é utilizado pela suíte. O banco `tasklist_test` precisa existir.
+Frontend:
+
+```bash
+docker compose exec frontend npm run test -- --run
+```
+
+Os testes do backend forçam `DB_CONNECTION=pgsql` e `DB_DATABASE=tasklist_test` no `backend/phpunit.xml`, então o banco de desenvolvimento (`tasklist`) não é utilizado pela suíte. O `TestCase` define `$seed = true`, então o `DatabaseSeeder` é executado e as categorias padrão existem nos testes. O banco `tasklist_test` precisa existir.

@@ -21,15 +21,18 @@ Navegador (Vue 3 + Vuetify + Tailwind)
 tasklist_manager/
 ├─ docker-compose.yaml
 ├─ docker/initdb/01-create-test-db.sql
-├─ backend/{Dockerfile,entrypoint.sh}
 ├─ ARCHITECTURE.md
 ├─ backend/
+│  ├─ Dockerfile
+│  ├─ entrypoint.sh
+│  ├─ app/Console/Commands/MakeApiResource.php
 │  ├─ app/Http/Controllers/Api/{CategoryController,TaskController}.php
 │  ├─ app/Http/Requests/{IndexTaskRequest,StoreTaskRequest,UpdateTaskRequest,ToggleTaskRequest}.php
 │  ├─ app/Http/Requests/{StoreCategoryRequest,UpdateCategoryRequest}.php
 │  ├─ app/Http/Resources/TaskResource.php
 │  ├─ app/Models/{Category,Task,TaskCompletion}.php
 │  ├─ config/app.php
+│  ├─ database/{migrations,seeders,factories}/
 │  ├─ routes/api.php
 │  ├─ tests/Feature/{CategoryTest,TaskTest}.php
 │  └─ phpunit.xml
@@ -54,6 +57,7 @@ tasklist_manager/
 | id | bigint | |
 | name | string(40) | único |
 | color | string(7) | hex, ex.: `#4b5bd6` |
+| is_protected | boolean | se `true`, a categoria não pode ser excluída pela API |
 
 **tasks**
 
@@ -136,7 +140,7 @@ Formato do `Task` retornado:
 | POST | `/api/categories` | `{ name, color }` | `201 { message, category }` |
 | GET | `/api/categories/{id}` | | `Category` |
 | PUT | `/api/categories/{id}` | `{ name?, color? }` | `{ message, category }` |
-| DELETE | `/api/categories/{id}` | | `204` |
+| DELETE | `/api/categories/{id}` | | `204`, ou `403` se `is_protected` |
 | GET | `/api/tasks` | `?date=YYYY-MM-DD&category_id=` | `Task[]` das ocorrências do dia (padrão: hoje), ordenadas por hora |
 | GET | `/api/tasks/upcoming` | | `Task[]` das ocorrências de hoje até hoje + 6, com `occurrence_date` de cada dia |
 | GET | `/api/tasks/recurring` | | `Task[]` com `recurrence_type != none` |
@@ -145,6 +149,8 @@ Formato do `Task` retornado:
 | PUT | `/api/tasks/{id}` | `Partial<TaskPayload>` | `{ message, task }` |
 | DELETE | `/api/tasks/{id}` | | `204` sem corpo |
 | POST | `/api/tasks/{id}/toggle` | `{ date }` | `Task` da ocorrência, com `done` invertido |
+
+Categorias com `is_protected = true` não podem ser removidas: o `DELETE` retorna `403`.
 
 Regras de `GET /tasks`:
 - Busca SQL grosseira (`date IS NULL OR date <= D`), filtro final por `Task::occursOn(D)` e ordenação por `time`.
@@ -227,11 +233,11 @@ docker compose logs -f    # acompanha os logs
 docker compose down       # derruba tudo
 ```
 
-- O PostgreSQL 17 sobe com os dados persistidos em `./postgres_data`.
-- O back-end roda `composer install` (se necessário), gera a `APP_KEY` e executa as migrations ao iniciar (`backend/entrypoint.sh`). O banco de testes `tasklist_test` é criado automaticamente por `docker/initdb/01-create-test-db.sql` em volumes novos; em volumes antigos, crie-o uma vez com `docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" tasklist_test'`.
-- O front roda `npm install` e `npm run dev` com `VITE_API_URL=http://localhost:8000/api`.
+- O PostgreSQL 17 sobe com os dados persistidos em `./postgres_data`, mas o back-end roda `migrate:fresh --seed` a cada inicialização, recriando as tabelas e apagando os dados existentes.
+- O back-end executa o `composer install` (se necessário), gera a `APP_KEY` e recria o schema com `migrate:fresh --seed` ao iniciar (`backend/entrypoint.sh`). O banco de testes `tasklist_test` é criado automaticamente por `docker/initdb/01-create-test-db.sql` em volumes novos; em volumes antigos, crie-o uma vez com `docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" tasklist_test'`.
+- O front roda `npm install` e `npm run dev` com `VITE_API_URL=http://localhost:8000`.
 - Comandos pontuais: `docker compose exec backend php artisan ...` e `docker compose exec backend php artisan test` (o `phpunit.xml` força `tasklist_test`).
-- O CI (`.github/workflows/tests.yml`) roda a suíte em um PostgreSQL 16 efêmero.
+- O CI roda na branch `develop`: `.github/workflows/backend-tests.yml` executa a suíte Laravel em um PostgreSQL 16 efêmero e `.github/workflows/frontend-tests.yml` executa os testes Vitest e o build do front.
 
 ## 11. Ordem de implementação
 
@@ -251,11 +257,11 @@ docker compose down       # derruba tudo
 
 O desenvolvimento será organizado utilizando GitHub Issues, Milestones, Branches e Pull Requests.
 
-A branch `main` deve permanecer estável, contendo apenas funcionalidades integradas e testadas.
+A branch `develop` é a branch de integração, onde as funcionalidades são integradas e testadas. A branch `main` mantém as versões estáveis.
 
 ## 12.1. Branches
 
-Cada funcionalidade ou correção relevante deve ser desenvolvida em uma branch própria, criada a partir da `main`.
+Cada funcionalidade ou correção relevante deve ser desenvolvida em uma branch própria, criada a partir da `develop`.
 
 Padrões de nomenclatura:
 
@@ -270,7 +276,7 @@ Padrões de nomenclatura:
 Exemplos de branches:
 
 ```text
-main
+develop
 ├── feature/category-model
 ├── feature/task-model
 ├── feature/task-completions
@@ -288,7 +294,7 @@ main
 
 Regras:
 
-- Criar branches a partir da `main` atualizada.
+- Criar branches a partir da `develop` atualizada.
 - Uma branch deve representar uma funcionalidade ou conjunto pequeno e relacionado de alterações.
 - Não criar branches diretamente para cada arquivo.
 - Não é obrigatório criar uma branch para issues exclusivamente documentais ou alterações triviais.
@@ -323,7 +329,7 @@ O fluxo padrão para implementar uma funcionalidade será:
 2. **Criar uma Branch:** utilizar o padrão de nomenclatura definido anteriormente.
 3. **Desenvolver:** implementar a funcionalidade e realizar os testes necessários.
 4. **Abrir um Pull Request:** descrever as alterações e vincular a issue relacionada.
-5. **Revisar e integrar:** verificar o código, executar os testes e fazer merge na `main`.
+5. **Revisar e integrar:** verificar o código, executar os testes e fazer merge na `develop`.
 6. **Finalizar:** encerrar a issue e excluir a branch após o merge.
 
 O Pull Request deve referenciar a issue utilizando:
@@ -417,7 +423,7 @@ A ordem de execução será:
 | 5 | M4 — Task Management UI | Interface de tarefas e categorias |
 | 6 | M5 — Advanced Features | Próximas tarefas, recorrências e alarmes |
 
-A conclusão de um milestone indica que suas issues foram implementadas e integradas à `main`.
+A conclusão de um milestone indica que suas issues foram implementadas e integradas à `develop`.
 
 O desenvolvimento deve priorizar entregas funcionais e incrementais. Sempre que possível, integrar funcionalidades do backend e frontend progressivamente, evitando manter as duas camadas isoladas por longos períodos.
 
