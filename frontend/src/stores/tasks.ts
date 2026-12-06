@@ -43,6 +43,7 @@ export const useTasksStore = defineStore("tasks", () => {
 
          return true;
       } catch (e) {
+         console.error(e);
          ui.notify(apiError(e), "error");
          return false;
       }
