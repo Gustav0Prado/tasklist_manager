@@ -1,5 +1,5 @@
 
-name: Laravel Tests
+name: Backend Laravel Tests
 
 on:
   pull_request:
