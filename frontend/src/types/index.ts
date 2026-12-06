@@ -18,11 +18,11 @@ export interface Task {
    recurrence_type: RecurrenceType;
    recurrence_days: number[] | null;
    done: boolean;
-   ocurrence_date: string | null;
+   occurrence_date: string | null;
 }
 
 export type TaskPayload = Omit<
    Task,
-   "id" | "category" | "done" | "ocurrence_date"
+   "id" | "category" | "done" | "occurrence_date"
 >;
 export type CategoryPayload = Omit<Category, "id">;
