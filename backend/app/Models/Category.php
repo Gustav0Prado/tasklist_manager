@@ -10,12 +10,17 @@ class Category extends Model
 {
     use HasFactory;
 
-    protected $fillable = [
-        'name', 'color'
-    ];
+    protected $fillable = ["name", "color", "is_protected"];
 
     public function tasks(): HasMany
     {
         return $this->hasMany(Task::Class);
+    }
+
+    protected function casts(): array
+    {
+        return [
+            "is_protected" => "boolean",
+        ];
     }
 }

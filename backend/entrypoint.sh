@@ -14,7 +14,7 @@ if [ -z "$APP_KEY" ]; then
 fi
 
 # Executa migrations
-php artisan migrate --force
+php artisan migrate:fresh --force --seed
 
 # Executa o comando principal do container
 exec "$@"

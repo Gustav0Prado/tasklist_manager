@@ -25,10 +25,13 @@ class CategoryController extends Controller
     {
         $category = Category::create($request->validated());
 
-        return response()->json([
-            'message' => 'Categoria criada com sucesso',
-            'category' => $category,
-        ], JsonResponse::HTTP_CREATED);
+        return response()->json(
+            [
+                "message" => "Categoria criada com sucesso",
+                "category" => $category,
+            ],
+            JsonResponse::HTTP_CREATED,
+        );
     }
 
     /**
@@ -42,14 +45,19 @@ class CategoryController extends Controller
     /**
      * Update the specified resource in storage.
      */
-    public function update(UpdateCategoryRequest $request, Category $category): JsonResponse
-    {
+    public function update(
+        UpdateCategoryRequest $request,
+        Category $category,
+    ): JsonResponse {
         $category->update($request->validated());
 
-        return response()->json([
-            'message' => 'Categoria atualizada com sucesso',
-            'category' => $category->refresh(),
-        ], JsonResponse::HTTP_OK);
+        return response()->json(
+            [
+                "message" => "Categoria atualizada com sucesso",
+                "category" => $category->refresh(),
+            ],
+            JsonResponse::HTTP_OK,
+        );
     }
 
     /**
@@ -57,6 +65,10 @@ class CategoryController extends Controller
      */
     public function destroy(Category $category): JsonResponse
     {
+        if ($category->is_protected) {
+            return response()->json(null, JsonResponse::HTTP_FORBIDDEN);
+        }
+
         $category->delete();
         return response()->json(null, JsonResponse::HTTP_NO_CONTENT);
     }
