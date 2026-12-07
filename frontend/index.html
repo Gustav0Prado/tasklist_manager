@@ -1,13 +1,80 @@
-<!DOCTYPE html>
-<html lang="">
-  <head>
-    <meta charset="UTF-8">
-    <link rel="icon" href="/favicon.ico">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Vite App</title>
-  </head>
-  <body>
-    <div id="app"></div>
-    <script type="module" src="/src/main.ts"></script>
-  </body>
+<!doctype html>
+<html lang="pt-BR">
+   <head>
+      <meta charset="UTF-8" />
+      <link rel="icon" href="/favicon.ico" />
+      <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      <title>Tasklist Manager</title>
+
+      <!-- 🎨 Estilos da tela de carregamento (inline para carregar instantaneamente) -->
+      <style>
+         /* Container que cobre a tela inteira */
+         #app-loading {
+            position: fixed;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background-color: #f5f5f5; /* Fundo claro, combine com seu tema */
+            z-index: 9999;
+            transition: opacity 0.3s ease;
+         }
+
+         /* Modo escuro opcional */
+         @media (prefers-color-scheme: dark) {
+            #app-loading {
+               background-color: #121212;
+            }
+            #app-loading .loading-text {
+               color: #e0e0e0;
+            }
+         }
+
+         /* Spinner circular animado */
+         .loading-spinner {
+            width: 56px;
+            height: 56px;
+            border: 5px solid rgba(25, 118, 210, 0.2); /* Cor base (primary) com transparência */
+            border-top-color: #1976d2; /* Cor primary do Vuetify */
+            border-radius: 50%;
+            animation: spin 0.9s linear infinite;
+         }
+
+         /* Texto opcional abaixo do spinner */
+         .loading-text {
+            margin-top: 20px;
+            font-family: "Roboto", sans-serif;
+            font-size: 14px;
+            color: #555;
+            letter-spacing: 0.5px;
+         }
+
+         /* Animação de rotação */
+         @keyframes spin {
+            to {
+               transform: rotate(360deg);
+            }
+         }
+
+         /* Classe para esconder suavemente quando o Vue montar */
+         #app-loading.hidden {
+            opacity: 0;
+            pointer-events: none;
+         }
+      </style>
+   </head>
+   <body>
+      <!-- 🎬 Tela de carregamento (aparece antes do Vue) -->
+      <div id="app-loading">
+         <div class="loading-spinner"></div>
+         <div class="loading-text">Carregando...</div>
+      </div>
+
+      <!-- 🚀 Ponto de montagem do Vue -->
+      <div id="app"></div>
+
+      <!-- Script que remove o loading após o Vue montar -->
+      <script type="module" src="/src/main.js"></script>
+   </body>
 </html>

@@ -6,11 +6,16 @@ import SettingsView from "@/views/SettingsView.vue";
 
 const routes = [
    { path: "/", redirect: "/hoje" },
-   { path: "/hoje", component: TodayView },
-   { path: "/categoria/:id", component: TodayView },
-   { path: "/proximas", component: UpcomingView },
-   { path: "/recorrentes", component: RecurringView },
-   { path: "/configuracoes", component: SettingsView },
+   { path: "/hoje", name: "today", component: TodayView },
+   {
+      path: "/categoria/:id",
+      name: "category",
+      component: TodayView,
+      props: true,
+   },
+   { path: "/proximas", name: "upcoming", component: UpcomingView },
+   { path: "/recorrentes", name: "recurring", component: RecurringView },
+   { path: "/configuracoes", name: "settings", component: SettingsView },
 ];
 
 const router = createRouter({

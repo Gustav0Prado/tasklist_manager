@@ -101,8 +101,13 @@ describe("Tasks Store", () => {
 
    it("limpa a lista ao trocar a data ou a categoria", async () => {
       const tasksStore = useTasksStore();
-      tasksStore.tasks = [makeTask()];
 
+      // A data inicial da store vem de `new Date()`; normaliza antes de trocar
+      // para o teste não depender do dia/timezone de quem roda a suíte.
+      tasksStore.date = "2020-01-01";
+      await nextTick();
+
+      tasksStore.tasks = [makeTask()];
       tasksStore.date = "2026-12-07";
       await nextTick();
 
