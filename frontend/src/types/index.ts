@@ -7,6 +7,14 @@ export interface Category {
 
 export type TaskCategory = Pick<Category, "id" | "name" | "color">;
 
+export interface LinkItem {
+   title: string;
+   to: string;
+   icon?: string;
+   color?: string;
+   tonal?: boolean;
+}
+
 export type RecurrenceType = "none" | "daily" | "weekly" | "monthly";
 export type NotificationType = "success" | "error" | "warning" | "info";
 

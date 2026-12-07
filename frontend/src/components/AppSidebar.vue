@@ -1,3 +1,25 @@
-<template></template>
+<template>
+   <v-navigation-drawer
+      permanent
+      v-model:rail="rail"
+      color="background"
+      @transitionend="onDrawerTransitionEnd"
+      class="duration-75"
+   >
+      <TaskLinks :compact-rail="compactRail" @toggle="toggleRail" />
 
-<script setup lang="ts"></script>
+      <v-divider color="white" class="my-2" />
+
+      <CategoriesLinks :compact-rail="compactRail" />
+   </v-navigation-drawer>
+</template>
+
+<script setup lang="ts">
+import { useRail } from "@/composable/useRail";
+import TaskLinks from "@/components/TaskLinks.vue";
+import CategoriesLinks from "@/components/CategoriesLinks.vue";
+
+const { rail, compactRail, onDrawerTransitionEnd, toggleRail } = useRail();
+</script>
+
+<style lang="css"></style>
