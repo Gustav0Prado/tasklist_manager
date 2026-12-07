@@ -1,3 +1,20 @@
-@layer vuetify-utilities;
-@layer tailwind;     /* utilitários do Tailwind */
-@layer vuetify-final;
+/*
+ * Ordem de prioridade dos CSS layers (do menor para o maior).
+ *
+ * TODOS os layers precisam ser declarados aqui, antes de qualquer conteúdo.
+ * O Vuetify declara `vuetify-core`, `vuetify-components` e `vuetify-overrides`
+ * dentro do próprio `vuetify/styles`. Se eles não estiverem nesta lista, acabam
+ * sendo criados *depois* de `vuetify-utilities` e, por terem prioridade maior,
+ * sobrescrevem as classes de tema geradas em runtime (`bg-primary`,
+ * `text-success`, etc.). Era por isso que `color="primary"`/`color="success"`
+ * não tinham efeito: o background padrão do componente (`.v-btn`,
+ * `.v-toolbar`, ...) vencia o `.bg-*` do tema.
+ */
+@layer theme,
+   properties,
+   vuetify-core,
+   vuetify-components,
+   vuetify-overrides,
+   vuetify-utilities,
+   tailwind,
+   vuetify-final;
