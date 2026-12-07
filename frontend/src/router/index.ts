@@ -3,9 +3,11 @@ import TodayView from "@/views/TodayView.vue";
 import UpcomingView from "@/views/UpcomingView.vue";
 import RecurringView from "@/views/RecurringView.vue";
 import SettingsView from "@/views/SettingsView.vue";
+import AllView from "@/views/AllView.vue";
 
 const routes = [
-   { path: "/", redirect: "/hoje" },
+   { path: "/", redirect: "/tarefas" },
+   { path: "/tarefas", name: "all", component: AllView },
    { path: "/hoje", name: "today", component: TodayView },
    {
       path: "/categoria/:id",
