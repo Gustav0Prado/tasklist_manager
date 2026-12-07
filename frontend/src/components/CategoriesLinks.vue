@@ -2,9 +2,7 @@
    <v-sheet color="background" class="items-center p-2">
       <template v-if="!compactRail">
          <!-- Título da seção -->
-         <v-list-subheader class="pl-1">
-            Categorias
-         </v-list-subheader>
+         <v-list-subheader class="pl-1"> Categorias </v-list-subheader>
 
          <!-- Lista de categorias -->
          <v-list nav>
@@ -60,4 +58,5 @@ const categoryLinks = computed<LinkItem[]>(() =>
       tonal: true,
    })),
 );
-</script
+1;
+</script>
