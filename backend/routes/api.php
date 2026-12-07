@@ -4,10 +4,14 @@ use App\Http\Controllers\Api\TaskController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Api\CategoryController;
 
-Route::apiResource('categories', CategoryController::class);
+Route::get("categories/{category}/tasks", [
+   TaskController::class,
+   "byCategory",
+]);
+Route::apiResource("categories", CategoryController::class);
 
-Route::get('tasks/upcoming', [TaskController::class, 'upcoming']);
-Route::get('tasks/recurring', [TaskController::class, 'recurring']);
+Route::get("tasks/upcoming", [TaskController::class, "upcoming"]);
+Route::get("tasks/recurring", [TaskController::class, "recurring"]);
 
-Route::post('tasks/{task}/toggle', [TaskController::class, 'toggle']);
-Route::apiResource('tasks', TaskController::class);
+Route::post("tasks/{task}/toggle", [TaskController::class, "toggle"]);
+Route::apiResource("tasks", TaskController::class);
