@@ -92,11 +92,13 @@ Todas as datas trafegam como `YYYY-MM-DD` e os horários como `HH:mm`. As respos
 | GET    | `/api/categories`        | Lista categorias                                                                                           | `200 Category[]`                                |
 | POST   | `/api/categories`        | Cria uma categoria                                                                                         | `201 { message, category }`                     |
 | GET    | `/api/categories/{id}`   | Detalha uma categoria                                                                                      | `200 Category`                                  |
+| GET    | `/api/categories/{id}/tasks` | Lista todas as tarefas da categoria, de qualquer data                                                  | `200 Task[]`, sem filtro de data                |
 | PUT    | `/api/categories/{id}`   | Edita uma categoria                                                                                        | `200 { message, category }`                     |
 | DELETE | `/api/categories/{id}`   | Remove uma categoria                                                                                       | `204`, ou `403` se `is_protected`               |
 | GET    | `/api/tasks`             | Lista as tarefas que ocorrem na data (`?date=YYYY-MM-DD`, padrão hoje) e/ou na categoria (`?category_id=`) | `200 Task[]`, ordenado por horário              |
 | GET    | `/api/tasks/upcoming`    | Ocorrências dos próximos 7 dias (hoje até hoje + 6)                                                        | `200 Task[]`, com `occurrence_date` de cada dia |
 | GET    | `/api/tasks/recurring`   | Lista as tarefas com `recurrence_type != none`                                                             | `200 Task[]`                                    |
+| GET    | `/api/tasks/all`         | Lista todas as tarefas, de qualquer data, inclusive as sem categoria                                       | `200 Task[]`, sem filtro de data                |
 | POST   | `/api/tasks`             | Cria uma tarefa                                                                                            | `201 { message, task }`                         |
 | GET    | `/api/tasks/{id}`        | Detalha uma tarefa                                                                                         | `200 Task`                                      |
 | PUT    | `/api/tasks/{id}`        | Edita uma tarefa                                                                                           | `200 { message, task }`                         |
@@ -125,6 +127,8 @@ Formato de uma tarefa:
 
 - Em `GET /tasks`, `GET /tasks/upcoming` e `POST /tasks/{id}/toggle`, `occurrence_date` é o dia da ocorrência listada e `done` é o estado daquela ocorrência.
 - Em `GET /tasks/{id}`, `POST /tasks` e `PUT /tasks/{id}`, `occurrence_date` é `null` e `done` vem de `is_done` (usado apenas por tarefas sem recorrência).
+- Em `GET /tasks/all` e `GET /categories/{id}/tasks`, `occurrence_date` é `null` e `done` vem de `is_done`: são as definições das tarefas, não ocorrências. Cada tarefa recorrente aparece uma única vez.
+- A ordem de `/tasks/all` e `/categories/{id}/tasks` é `date` ascendente (nulos por último), depois `time` e `id`.
 - Tarefas `none` sem data aparecem em “Hoje”, concluídas ou não, e não em “Próximas”; tarefas recorrentes sem data começam imediatamente.
 - `monthly` no dia 31 cai no último dia dos meses mais curtos.
 

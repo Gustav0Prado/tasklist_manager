@@ -2,10 +2,10 @@
    <!-- Cabeçalho -->
    <v-sheet
       color="background"
-      class="flex items-center"
+      class="flex items-center px-4"
       :class="compactRail ? 'justify-center' : 'justify-between'"
    >
-      <v-toolbar-title v-if="!compactRail" class="font-bold text-xl pt-4 pl-4">
+      <v-toolbar-title v-if="!compactRail" class="font-bold text-xl">
          Minhas tarefas
       </v-toolbar-title>
 
