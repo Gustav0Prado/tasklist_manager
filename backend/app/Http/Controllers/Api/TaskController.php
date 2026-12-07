@@ -18,6 +18,23 @@ use Carbon\CarbonPeriod;
 class TaskController extends Controller
 {
    /**
+    * Returns all tasks with no filters
+    */
+   public function all(): JsonResponse
+   {
+      $tasks = Task::with("category")
+         ->orderByRaw("date is NULL")
+         ->orderBy("date")
+         ->orderBy("time")
+         ->orderBy("id")
+         ->get()
+         ->map(fn(Task $task) => new TaskResource($task))
+         ->values();
+
+      return response()->json($tasks);
+   }
+
+   /**
     * Return all tasks from a category
     */
    public function byCategory(Category $category): JsonResponse

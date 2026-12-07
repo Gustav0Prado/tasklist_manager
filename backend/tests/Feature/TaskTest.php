@@ -521,6 +521,10 @@ class TaskTest extends TestCase
       $this->assertCount(1, $completionQueries);
    }
 
+   /**
+    * Testes da função byCategory
+    */
+
    public function test_byCategory_can_list_tasks_no_recurrence(): void
    {
       $category = Category::factory()->create();
@@ -625,6 +629,15 @@ class TaskTest extends TestCase
    {
       $category = Category::factory()->create();
 
+      $this->getJson("api/categories/{$category->id}/tasks")
+         ->assertOk()
+         ->assertExactJson([]);
+   }
+
+   public function test_byCategory_sort_order_correct(): void
+   {
+      $category = Category::factory()->create();
+
       $t5 = Task::factory()->forCategory($category)->create();
 
       $t1 = Task::factory()
@@ -656,5 +669,32 @@ class TaskTest extends TestCase
             $t4->id,
             $t5->id,
          ]);
+   }
+
+   /**
+    * Testes da função all()
+    */
+   public function test_all_can_list_different_or_no_categories(): void
+   {
+      $category_1 = Category::factory()->create();
+      $category_2 = Category::factory()->create();
+
+      $t1 = Task::factory()->forCategory($category_1)->create();
+      $t1 = Task::factory()->forCategory($category_2)->create();
+      $t1 = Task::factory()->create();
+
+      $this->getJson("api/tasks/all")->assertOk()->assertJsonCount(3);
+   }
+
+   public function test_all_can_list_past_future_null_tasks(): void
+   {
+      $category = Category::factory()->create();
+
+      Task::factory()->create();
+      Task::factory()->on(Carbon::yesterday())->create();
+      Task::factory()->on(Carbon::today())->create();
+      Task::factory()->on(Carbon::tomorrow())->create();
+
+      $this->getJson("api/tasks/all")->assertOk()->assertJsonCount(4);
    }
 }
