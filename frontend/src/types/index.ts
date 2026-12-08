@@ -13,6 +13,7 @@ export interface LinkItem {
    icon?: string;
    color?: string;
    tonal?: boolean;
+   is_protected?: boolean;
 }
 
 export type RecurrenceType = "none" | "daily" | "weekly" | "monthly";

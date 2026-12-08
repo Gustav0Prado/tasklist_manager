@@ -1,7 +1,7 @@
 <template>
    <v-app>
       <!-- App Bar -->
-      <AppSidebar />
+      <AppSidebar @open-category-dialog="showCategoryDialog = true" />
 
       <!-- Rotas -->
       <v-main>
@@ -10,9 +10,13 @@
 
       <!-- Diálogos globais -->
       <AlarmDialog />
-      <CategoryFormDialog />
-      <TaskDialog />
-      <AppFAB />
+      <AppFAB
+         v-if="route.path != '/configuracoes'"
+         @click="showTaskDialog = true"
+      />
+
+      <CategoryFormDialog v-model="showCategoryDialog" />
+      <TaskDialog v-model="showTaskDialog" />
 
       <!-- Snackbar -->
       <v-snackbar
@@ -38,16 +42,20 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted } from "vue";
+import { ref, onMounted } from "vue";
 import AlarmDialog from "./components/AlarmDialog.vue";
 import AppFAB from "./components/AppFAB.vue";
 import AppSidebar from "./components/AppSidebar.vue";
 import CategoryFormDialog from "./components/CategoryFormDialog.vue";
 import TaskDialog from "./components/TaskDialog.vue";
+import { useRoute } from "vue-router";
 
-// import { useAlarms } from "./composable/useAlarms";
 import { useCategoriesStore } from "./stores/categories";
 import { useUiStore } from "./stores/ui";
+
+const route = useRoute();
+const showTaskDialog = ref(false);
+const showCategoryDialog = ref(false);
 
 const snackbarConfig = {
    success: {
