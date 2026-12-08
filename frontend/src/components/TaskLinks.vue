@@ -1,7 +1,6 @@
 <template>
    <!-- Cabeçalho -->
    <v-sheet
-      color="background"
       class="flex items-center px-4 pt-4"
       :class="compactRail ? 'justify-center' : 'justify-between'"
    >

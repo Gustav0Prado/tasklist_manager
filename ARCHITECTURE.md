@@ -219,6 +219,8 @@ Ajustes únicos no Laravel:
 - **`/todas`**: cabeçalho "Todas"; FAB sem configuração padrão; lista plana de todas as tarefas, inclusive sem categoria; a meta mostra data/hora e a categoria (ou "Sem categoria").
 - **`/categorias`**: cabeçalho "Categorias"; FAB sem configuração padrão; uma seção por categoria, apenas com tarefas que têm categoria; tarefas sem categoria não aparecem. Cada seção mostra a cor e o nome da categoria, e categorias sem tarefas exibem uma mensagem de vazio.
 - **`/categorias/:id`**: cabeçalho com a cor e o nome da categoria; FAB com `category_id = id`; lista plana das tarefas da categoria. A meta mostra data/hora e a categoria não se repete no item.
+- **`/proximas`**: cabeçalho "Próximas"; FAB sem configuração padrão; lista agrupada por `occurrence_date`, com o dia da ocorrência (`occurrence_date`, `DD/MM`) antes da hora na meta de cada tarefa.
+- **`/recorrentes`**: cabeçalho "Recorrentes"; FAB com `recurrence_type = "daily"`; cada tarefa aparece uma vez, sem checkbox, com a data da regra (`date`, `DD/MM`) quando houver, hora, categoria e o chip de recorrência. `occurrence_date` é `null` nessa lista: são definições, não ocorrências.
 - **Recorrentes:** nas três telas (`/todas`, `/categorias` e `/categorias/:id`), cada tarefa recorrente aparece uma vez, com o chip de recorrência e **sem checkbox**; a conclusão de ocorrências continua em Hoje/Próximas.
 - A rota antiga **`/categoria/:id`** continua como está (não é removida nem redirecionada).
 - Criar e editar tarefas e categorias não tem rota: são diálogos globais abertos pela store `ui`.

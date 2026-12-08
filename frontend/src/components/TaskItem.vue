@@ -1,3 +1,154 @@
-<template></template>
+<template>
+   <div>
+      <!-- Conteúdo do card -->
+      <v-card :color="setColor(item)" rounded="10px">
+         <!-- Sempre aparece -->
+         <template #prepend>
+            <v-checkbox
+               class="h-full"
+               density="compact"
+               color="primary"
+               hide-details
+               @click.stop
+            />
+         </template>
 
-<script setup lang="ts"></script>
+         <template #title>
+            <span :class="{ 'line-through': item.done }">
+               {{ item.title }}
+            </span>
+         </template>
+
+         <template #subtitle>
+            <div class="flex items-center gap-2 flex-wrap">
+               <span class="whitespace-normal">{{ subtitle }}</span>
+               <v-chip
+                  v-if="item.category"
+                  size="x-small"
+                  :color="item.category.color"
+                  variant="tonal"
+               >
+                  {{ item.category.name }}
+               </v-chip>
+            </div>
+         </template>
+
+         <template #append>
+            <v-chip
+               v-if="item.recurrence_type != 'none'"
+               size="small"
+               color="secondary"
+               variant="tonal"
+            >
+               {{ recurrenceInterval }}
+            </v-chip>
+         </template>
+
+         <!-- Expansão -->
+         <v-expand-transition>
+            <div v-if="cardExpanded">
+               <!-- Detalhes da tarefa -->
+               <div v-if="item.notes" class="bg-black p-4">
+                  {{ item.notes }}
+               </div>
+
+               <!-- Botões de ação -->
+               <div class="flex justify-center cursor-pointer">
+                  <v-btn
+                     color="blue"
+                     variant="tonal"
+                     class="flex-1"
+                     prepend-icon="mdi-pencil"
+                     @click.stop
+                  >
+                     Editar
+                  </v-btn>
+
+                  <v-divider vertical />
+
+                  <v-btn
+                     class="flex-1"
+                     color="error"
+                     variant="tonal"
+                     prepend-icon="mdi-trash-can"
+                     @click.stop
+                  >
+                     Remover
+                  </v-btn>
+               </div>
+            </div>
+         </v-expand-transition>
+
+         <!-- Seta -->
+         <div
+            class="flex justify-center items-center cursor-pointer border-t"
+            @click.stop="cardExpanded = !cardExpanded"
+         >
+            <v-icon>
+               {{ cardExpanded ? "mdi-chevron-up" : "mdi-chevron-down" }}
+            </v-icon>
+         </div>
+      </v-card>
+   </div>
+</template>
+
+<script setup lang="ts">
+import { parseISO, format, isYesterday, isToday, isTomorrow } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { type Task } from "@/types";
+import { ref } from "vue";
+
+const props = defineProps<{
+   item: Task;
+   hideDate: boolean;
+}>();
+
+const cardExpanded = ref(false);
+
+// Formatação dos elementos do card
+const today = format(new Date(), "yyyy-MM-dd");
+const taskDate = props.item.occurrence_date ?? props.item.date;
+const subtitle = [
+   props.hideDate ? null : formatDate(props.item.date),
+   props.item.time,
+]
+   .filter(Boolean)
+   .join(" · ");
+
+// Recorrência de tarefas
+const WEEK_DAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
+const days = props.item.recurrence_days ?? [];
+const recurrenceDays = days.map((day) => WEEK_DAYS[day]);
+const recurrenceInterval = days.every((day, index) => {
+   const previous = days[index - 1];
+   return index === 0 || (previous !== undefined && day === previous + 1);
+})
+   ? `${recurrenceDays[0]} a ${recurrenceDays.at(-1)}`
+   : recurrenceDays.join(", ");
+
+// Funções do card
+function formatDate(taskDate: string | null): string | null {
+   if (taskDate) {
+      const dateObj = parseISO(taskDate);
+
+      if (isYesterday(dateObj)) return "Ontem";
+      if (isToday(dateObj)) return "Hoje";
+      if (isTomorrow(dateObj)) return "Amanhã";
+
+      return format(dateObj, "dd/MM", { locale: ptBR });
+   }
+
+   return null;
+}
+
+function setColor(item: Task): string {
+   if (taskDate) {
+      if (item.recurrence_type === "none") {
+         if (taskDate < today && !item.done) return "error";
+         else if (item.done) return "success";
+      }
+   }
+
+   return "text-white";
+}
+</script>

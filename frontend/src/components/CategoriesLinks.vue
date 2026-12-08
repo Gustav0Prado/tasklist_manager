@@ -1,5 +1,5 @@
 <template>
-   <v-sheet color="background" class="items-center p-2">
+   <v-sheet class="items-center p-2">
       <template v-if="!compactRail">
          <!-- Título da seção -->
          <v-list-subheader class="pl-1"> Categorias </v-list-subheader>
@@ -14,7 +14,7 @@
             v-if="!compactRail"
             variant="text"
             :ripple="false"
-            class="w-full justify-start text-left"
+            class="w-full justify-center"
             prepend-icon="mdi-plus-box"
             @click="emit('openCategoryDialog')"
          >
