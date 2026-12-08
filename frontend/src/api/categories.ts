@@ -11,6 +11,8 @@ export const categoriesApi = {
    index: () => http.get<Category[]>("/api/categories").then((r) => r.data),
    show: (id: number) =>
       http.get<Category>(`/api/categories/${id}`).then((r) => r.data),
+   tasks: (id: number) =>
+      http.get(`/api/categories/${id}/tasks`).then((r) => r.data),
 
    // POST
    create: (category: CategoryPayload) =>

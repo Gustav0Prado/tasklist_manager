@@ -23,6 +23,11 @@ describe("tasksApi", () => {
       title: "Teste",
    } as Task;
 
+   const mockTasks = Array.from({ length: 20 }, (_, index) => ({
+      id: index + 1,
+      title: `Task ${index + 1}`,
+   })) as Task[];
+
    it("index: deve buscar tarefas", async () => {
       vi.mocked(http.get).mockResolvedValue({
          data: [mockTask],
@@ -118,5 +123,16 @@ describe("tasksApi", () => {
       await tasksApi.destroy(1);
 
       expect(http.delete).toHaveBeenCalledWith("/api/tasks/1");
+   });
+
+   it("all: retorna todas as tarefas", async () => {
+      vi.mocked(http.get).mockResolvedValue({
+         data: mockTasks,
+      });
+
+      const result = await tasksApi.all();
+
+      expect(http.get).toHaveBeenCalledWith("/api/tasks/all");
+      expect(result).toEqual(mockTasks);
    });
 });
