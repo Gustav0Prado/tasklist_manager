@@ -37,3 +37,17 @@ export type TaskPayload = Omit<
    "id" | "category" | "done" | "occurrence_date"
 >;
 export type CategoryPayload = Omit<Category, "id" | "is_protected">;
+
+export interface AllCategoriesItem {
+   id: null;
+   name: string;
+   color: null;
+   is_protected: true;
+   is_all: true;
+}
+
+export type CategoryNavItem = Category | AllCategoriesItem;
+
+export const isAllCategoriesItem = (
+   item: CategoryNavItem,
+): item is AllCategoriesItem => "is_all" in item;
