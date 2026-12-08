@@ -30,12 +30,6 @@ describe("categoriesApi", () => {
       color: "#FFFFFF",
    };
 
-   const mockCategories = Array.from({ length: 20 }, (_, index) => ({
-      id: index + 1,
-      name: `Category ${index + 1}`,
-      color: "#ffffff",
-   })) as Category[];
-
    const mockTasks = Array.from({ length: 20 }, (_, index) => ({
       id: index + 1,
       title: `Task ${index + 1}`,

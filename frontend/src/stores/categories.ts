@@ -1,9 +1,22 @@
 import { defineStore } from "pinia";
-import { ref } from "vue";
+import { computed, ref } from "vue";
 import { useUiStore } from "./ui";
 import { categoriesApi } from "@/api/categories";
 import { apiError } from "@/api/http";
-import { type Category, type CategoryPayload } from "@/types";
+import {
+   type Category,
+   type CategoryPayload,
+   type AllCategoriesItem,
+   type CategoryNavItem,
+} from "@/types";
+
+const ALL_CATEGORIES = Object.freeze<AllCategoriesItem>({
+   id: null,
+   name: "Todas",
+   color: null,
+   is_protected: true,
+   is_all: true,
+});
 
 export const useCategoriesStore = defineStore("categories", () => {
    const ui = useUiStore();
@@ -11,6 +24,10 @@ export const useCategoriesStore = defineStore("categories", () => {
    const loading = ref<boolean>(true);
    const hasFailed = ref<boolean>(false);
    const items = ref<Category[]>([]);
+   const navItems = computed<CategoryNavItem[]>(() => [
+      ALL_CATEGORIES,
+      ...items.value,
+   ]);
 
    async function storeFetch() {
       loading.value = true;
@@ -63,6 +80,7 @@ export const useCategoriesStore = defineStore("categories", () => {
       loading,
       hasFailed,
       items,
+      navItems,
 
       storeFetch,
       save,

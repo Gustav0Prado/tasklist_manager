@@ -1,26 +1,33 @@
 import { defineStore } from "pinia";
 import { ref, watch } from "vue";
 import { format } from "date-fns";
-import { type Task, type TaskPayload } from "@/types";
 import { tasksApi } from "@/api/tasks";
 import { apiError } from "@/api/http";
 import { useUiStore } from "./ui";
+import { nextTick } from "vue";
+
+import { type Task, type TaskPayload } from "@/types";
+import { categoriesApi } from "@/api/categories";
 
 export const useTasksStore = defineStore("tasks", () => {
-   const ui = useUiStore();
+   type FetchMode = "day" | "category" | "all";
 
+   const ui = useUiStore();
    const tasks = ref<Task[]>([]);
    const loading = ref<boolean>(true);
    const hasFailed = ref<boolean>(false);
    const date = ref<string>(format(new Date(), "yyyy-MM-dd"));
    const categoryId = ref<number | null>(null);
    const toggling = ref(new Set<string>());
+   const mode = ref<FetchMode>("day");
 
    watch([date, categoryId], () => {
       tasks.value = [];
    });
 
    async function storeFetch() {
+      tasks.value = [];
+      mode.value = "day";
       loading.value = true;
 
       try {
@@ -38,6 +45,62 @@ export const useTasksStore = defineStore("tasks", () => {
       }
    }
 
+   async function storeFetchCategory(id: number) {
+      mode.value = "category";
+      categoryId.value = id;
+
+      await nextTick();
+      tasks.value = [];
+      loading.value = true;
+
+      try {
+         tasks.value = await categoriesApi.tasks(id);
+         hasFailed.value = false;
+      } catch (e) {
+         tasks.value = [];
+         hasFailed.value = true;
+         ui.notify(apiError(e), "error");
+      } finally {
+         loading.value = false;
+      }
+   }
+
+   async function storeFetchAll() {
+      mode.value = "all";
+      categoryId.value = null;
+
+      await nextTick();
+      tasks.value = [];
+      loading.value = true;
+
+      try {
+         tasks.value = await tasksApi.all();
+         hasFailed.value = false;
+      } catch (e) {
+         tasks.value = [];
+         hasFailed.value = true;
+         ui.notify(apiError(e), "error");
+      } finally {
+         loading.value = false;
+      }
+   }
+
+   async function refresh() {
+      if (mode.value === "all") {
+         return storeFetchAll();
+      }
+
+      if (mode.value === "category" && categoryId.value != null) {
+         return storeFetchCategory(categoryId.value);
+      }
+
+      return storeFetch();
+   }
+
+   async function retry() {
+      await refresh();
+   }
+
    async function save(task: TaskPayload, id?: number): Promise<boolean> {
       try {
          if (id != null) {
@@ -47,7 +110,7 @@ export const useTasksStore = defineStore("tasks", () => {
          }
 
          ui.notify("Tarefa salva com sucesso!", "success");
-         await storeFetch();
+         await refresh();
 
          return true;
       } catch (e) {
@@ -99,7 +162,13 @@ export const useTasksStore = defineStore("tasks", () => {
       date,
       categoryId,
 
+      mode,
+      refresh,
+      retry,
+
       storeFetch,
+      storeFetchCategory,
+      storeFetchAll,
       save,
       remove,
       isToggling,
