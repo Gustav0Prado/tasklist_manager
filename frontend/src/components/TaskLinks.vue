@@ -2,7 +2,7 @@
    <!-- Cabeçalho -->
    <v-sheet
       color="background"
-      class="flex items-center px-4"
+      class="flex items-center px-4 pt-4"
       :class="compactRail ? 'justify-center' : 'justify-between'"
    >
       <v-toolbar-title v-if="!compactRail" class="font-bold text-xl">
@@ -10,12 +10,13 @@
       </v-toolbar-title>
 
       <v-btn
-         variant="tonal"
+         variant="elevated"
          color="primary"
          rounded="lg"
          :icon="compactRail ? 'mdi-forwardburger' : 'mdi-backburger'"
          :ripple="false"
          class="w-10! h-10!"
+         size="small"
          @click="emit('toggle', $event)"
       />
    </v-sheet>
@@ -37,7 +38,7 @@ defineProps<{ compactRail: boolean }>();
 const emit = defineEmits<{ toggle: [event: MouseEvent] }>();
 
 const navigationItems: LinkItem[] = [
-   { title: "Todas", icon: "mdi-list-box-outline", to: "/tarefas" },
+   { title: "Todas", icon: "mdi-list-box-outline", to: "/todas" },
    { title: "Hoje", icon: "mdi-calendar-today", to: "/hoje" },
    { title: "Próximas", icon: "mdi-calendar-arrow-right", to: "/proximas" },
    { title: "Recorrentes", icon: "mdi-repeat", to: "/recorrentes" },

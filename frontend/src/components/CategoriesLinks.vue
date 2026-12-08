@@ -6,7 +6,7 @@
 
          <!-- Lista de categorias -->
          <v-list nav>
-            <LinksText :items="categoryLinks" dim-inactive />
+            <LinksText :items="categoryLinks" dim-inactive showMenu />
          </v-list>
 
          <!-- Botão de nova categoria -->
@@ -16,6 +16,7 @@
             :ripple="false"
             class="w-full justify-start text-left"
             prepend-icon="mdi-plus-box"
+            @click="emit('openCategoryDialog')"
          >
             Nova Categoria
          </v-btn>
@@ -28,11 +29,22 @@
             </div>
          </div>
 
-         <LinksIcon :items="categoryLinks" :start-index="1" dim-inactive />
+         <LinksIcon
+            :items="categoryLinks"
+            :start-index="1"
+            dim-inactive
+            outline-none
+         />
 
-         <div class="flex justify-center mt-1">
-            <div class="flex items-center justify-center w-10 h-10">
-               <v-icon>mdi-plus-box</v-icon>
+         <div
+            class="flex justify-center mt-1"
+            @click="emit('openCategoryDialog')"
+         >
+            <div
+               class="flex items-center justify-center w-10 h-10 cursor-pointer"
+               @click="console.log('clicked!!')"
+            >
+               <v-icon class="">mdi-plus-box</v-icon>
             </div>
          </div>
       </v-list>
@@ -51,12 +63,16 @@ defineProps<{ compactRail: boolean }>();
 const categoriesStore = useCategoriesStore();
 
 const categoryLinks = computed<LinkItem[]>(() =>
-   categoriesStore.items.map((cat) => ({
+   categoriesStore.navItems.map((cat) => ({
       title: cat.name,
-      to: `/categoria/${cat.id}`,
-      color: cat.color,
+      to: cat.id ? `/categorias/${cat.id}` : "/categorias",
+      color: cat.color ? cat.color : "#D3D3D3",
       tonal: true,
+      is_protected: cat.is_protected,
    })),
 );
-1;
+
+const emit = defineEmits<{
+   openCategoryDialog: [];
+}>();
 </script>

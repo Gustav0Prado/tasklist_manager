@@ -12,9 +12,9 @@
       density="compact"
       class="custom-compact-list [&_.v-list-item-title]:text-sm"
       :class="{
-         'before:absolute before:inset-0 before:bg-black/40':
+         'before:absolute before:inset-0 before:bg-black/50':
             dimInactive && !isActive(item),
-         '[&_.v-list-item-title]:brightness-150': isActive(item),
+         '[&_.v-list-item-title]:brightness-175': isActive(item),
       }"
    >
       <template v-if="item.color" #prepend>
@@ -25,6 +25,27 @@
             />
          </span>
       </template>
+
+      <template #append>
+         <v-menu v-if="showMenu && !item.is_protected" location="bottom end">
+            <template #activator="{ props }">
+               <v-btn
+                  v-bind="props"
+                  icon="mdi-dots-vertical"
+                  variant="text"
+                  density="compact"
+                  size="small"
+                  @click.prevent.stop
+               />
+            </template>
+
+            <v-list density="compact">
+               <v-list-item title="Mudar cor" prepend-icon="mdi-palette" />
+               <v-list-item title="Renomear" prepend-icon="mdi-pencil" />
+               <v-list-item title="Excluir" prepend-icon="mdi-delete" />
+            </v-list>
+         </v-menu>
+      </template>
    </v-list-item>
 </template>
 
@@ -32,7 +53,7 @@
 import { useRoute } from "vue-router";
 import type { LinkItem } from "@/types";
 
-defineProps<{ items: LinkItem[]; dimInactive?: boolean }>();
+defineProps<{ items: LinkItem[]; dimInactive?: boolean; showMenu?: boolean }>();
 
 const route = useRoute();
 
