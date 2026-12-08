@@ -2,7 +2,7 @@
    <v-navigation-drawer
       permanent
       v-model:rail="rail"
-      color="background"
+      color="surface"
       @transitionend="onDrawerTransitionEnd"
       class="duration-75"
    >
