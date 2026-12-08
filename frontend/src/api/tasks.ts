@@ -16,6 +16,7 @@ export const tasksApi = {
    upcoming: () => http.get<Task[]>("/api/tasks/upcoming").then((r) => r.data),
    recurring: () =>
       http.get<Task[]>("/api/tasks/recurring").then((r) => r.data),
+   all: () => http.get<Task[]>("/api/tasks/all").then((r) => r.data),
 
    // POST
    create: (task: TaskPayload) =>
