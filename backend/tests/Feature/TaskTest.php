@@ -688,13 +688,55 @@ class TaskTest extends TestCase
 
    public function test_all_can_list_past_future_null_tasks(): void
    {
-      $category = Category::factory()->create();
-
       Task::factory()->create();
       Task::factory()->on(Carbon::yesterday())->create();
       Task::factory()->on(Carbon::today())->create();
       Task::factory()->on(Carbon::tomorrow())->create();
 
       $this->getJson("api/tasks/all")->assertOk()->assertJsonCount(4);
+   }
+
+   public function test_all_list_recurrent_once(): void
+   {
+      Task::factory()->daily()->create();
+      Task::factory()
+         ->weekly([0])
+         ->create();
+      Task::factory()->monthly()->create();
+
+      $this->getJson("api/tasks/all")->assertOk()->assertJsonCount(3);
+   }
+
+   public function test_all_return_occurrence_date_null(): void
+   {
+      Task::factory()->on(Carbon::today())->create();
+      Task::factory()
+         ->weekly([0])
+         ->create();
+
+      $this->getJson("api/tasks/all")
+         ->assertOk()
+         ->assertJsonCount(2)
+         ->assertJsonPath("*.occurence_date", [null, null]);
+   }
+
+   public function test_all_return_empty_when_no_tasks(): void
+   {
+      $this->getJson("api/tasks/all")->assertOk()->assertExactJson([]);
+   }
+
+   public function test_all_sort_order_correct(): void
+   {
+      $t1 = Task::factory()->on(Carbon::today())->create();
+
+      $t2 = Task::factory()->on(Carbon::tomorrow(), "10:00")->create();
+
+      $t3 = Task::factory()->on(Carbon::tomorrow(), "12:00")->create();
+
+      $t4 = Task::factory()->on(Carbon::tomorrow(), "12:00")->create();
+
+      $this->getJson("api/tasks/all")
+         ->assertOk()
+         ->assertJsonPath("*.id", [$t1->id, $t2->id, $t3->id, $t4->id]);
    }
 }
