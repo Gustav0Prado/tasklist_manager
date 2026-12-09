@@ -235,8 +235,8 @@ Ajustes únicos no Laravel:
 | `/categorias`    | `CategoriesView`         | `tasks.storeFetchAll()` + `categories.items`: apenas tarefas com categoria, agrupadas por categoria                           |
 | `/categorias/:id`| `CategoryView`           | `tasks.storeFetchCategory(id)`: todas as tarefas da categoria, sem filtro de data                                             |
 | `/categoria/:id` | `TodayView`              | rota antiga mantida: `tasks.storeFetch()` com `categoryId = id`                                                               |
-| `/proximas`      | `UpcomingView`           | `tasksApi.upcoming()` agrupado por `occurrence_date`                                                                          |
-| `/recorrentes`   | `RecurringView`          | `tasksApi.recurring()`, sem checkbox                                                                                          |
+| `/proximas`      | `UpcomingView`           | `tasks.storeFetchUpcoming()` agrupado por `occurrence_date` no frontend                                                       |
+| `/recorrentes`   | `RecurringView`          | `tasks.storeFetchRecurring()`, sem checkbox                                                                                   |
 | `/configuracoes` | `SettingsView`           | botão de permissão de notificação                                                                                             |
 | qualquer outra   | redireciona para `/hoje` |                                                                                                                               |
 
@@ -270,23 +270,23 @@ Tipos do front: `Category` tem `is_protected`; `AllCategoriesItem`/`CategoryNavI
 | Item                    | Conteúdo                                                                                                                                                                                               |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `stores/ui`             | `taskDialog`, `editingTask`, `taskDefaults { date, categoryId, recurrenceType }` (`defaultCategoryId` é o atalho para `taskDefaults.categoryId`), `categoryDialog`, `editingCategory`, `alarmTask`, `snackbar { show, text, type }`, `openTask(task?, defaults?)`, `closeTask()`, `openCategory()`, `showAlarm()`, `notify(text, type)`, `closeSnackbar()` |
-| `stores/tasks`          | `tasks`, `loading` (nasce `true`), `hasFailed` (nasce `false`), `date`, `categoryId`, `mode` (`day`/`category`/`all`), `storeFetch()`, `storeFetchCategory(id)`, `storeFetchAll()`, `refresh()`, `retry()`, `save(task, id?)`, `remove(id)`, `toggle(task)`, `isToggling(task)` |
+| `stores/tasks`          | `tasks`, `loading` (nasce `true`), `hasFailed` (nasce `false`), `date`, `categoryId`, `mode` (`day`/`category`/`all`/`upcoming`/`recurring`), `storeFetch()`, `storeFetchCategory(id)`, `storeFetchAll()`, `storeFetchUpcoming()`, `storeFetchRecurring()`, `refresh()`, `retry()`, `save(task, id?)`, `remove(id)`, `toggle(task)`, `isToggling(task)` |
 | `stores/categories`     | `items`, `navItems`, `loading` (nasce `true`), `hasFailed` (nasce `false`), `storeFetch()`, `save()`, `remove()` |
 | `composable/useAlarms`  | Polling de 30 s em `/tasks?date=hoje`; dispara `Notification` e `ui.showAlarm()` uma vez por tarefa/dia/hora                                                                                           |
 | `composable/useRail`    | `rail`, `compactRail`, `toggleRail()` e `onDrawerTransitionEnd()`; controla a largura da sidebar e a troca entre conteúdo textual e ícones                                                             |
 
 Regras das stores:
 
-- `save(task, id?)`: com `id` faz `PUT`, sem `id` faz `POST`. Devolve `Promise<boolean>` (`true` = tarefa salva). Em caso de sucesso, mostra a snackbar de sucesso e depois `await refresh()`, que recarrega o modo atual (`day`/`category`/`all`). Se só o `refresh` falhar, o `save` continua devolvendo `true`: a tarefa foi salva e o erro da lista aparece pelo próprio `refresh`.
+- `save(task, id?)`: com `id` faz `PUT`, sem `id` faz `POST`. Devolve `Promise<boolean>` (`true` = tarefa salva). Em caso de sucesso, mostra a snackbar de sucesso e depois `await refresh()`, que recarrega o modo atual (`day`/`category`/`all`/`upcoming`/`recurring`). Se só o `refresh` falhar, o `save` continua devolvendo `true`: a tarefa foi salva e o erro da lista aparece pelo próprio `refresh`.
 - `remove(id)`: espera a API confirmar e só então tira o item da lista atual (sem recarregar tudo). Se falhar, a lista não muda.
 - `ui.openTask(task?, defaults?)`: ao criar (`task` ausente), copia `defaults` para `taskDefaults`; ao editar (`task` presente), zera os defaults e mantém os valores da tarefa. `closeTask()` fecha o diálogo, limpa `editingTask` e zera `taskDefaults`. O `AppFAB` passa `date` em `/hoje`, `recurrenceType` em `/recorrentes` e `categoryId` em `/categorias/:id` (e `/categoria/:id`); as demais telas chamam `openTask()` sem defaults.
 - `categories` é carregada uma vez pelo `App.vue` e alimenta a `AppSidebar`; `save` e `remove` são usados pelo `CategoryFormDialog` e pelo menu de três pontos.
 - `categories.items` é o espelho fiel de `GET /api/categories` (lista leve). `navItems` é uma computed que começa com `ALL_CATEGORIES` (`id: null`, `is_all: true`) e segue com `...items`; a sidebar percorre `navItems`, mas `save`/`remove`/selects usam `items`. O item "Todas" nunca é enviado ao back-end. O type guard `isAllCategoriesItem` usa `"is_all" in item` para separar o item virtual das categorias reais. Na lista de categorias, esse item "Todas" navega para `/categorias`; o link "Todas" da navegação fixa (`TaskLinks`) é que aponta para `/todas`.
 - A sidebar é dividida em `TaskLinks` (navegação fixa e botão de recolher) e `CategoriesLinks` (`navItems` e "+ Nova categoria"). `useRail` mantém o conteúdo expandido até o fim da animação e só então troca para os ícones do rail.
 - Não existe lista pesada de categorias: `/categorias` usa `tasks.storeFetchAll()` e agrupa no frontend apenas as tarefas com `category_id != null`, usando `categories.items` para os cabeçalhos.
-- `tasks.storeFetchCategory(id)` define `mode = "category"` e carrega `categoriesApi.tasks(id)`; `tasks.storeFetchAll()` define `mode = "all"` e carrega `tasksApi.all()`; `retry()`/`refresh()` respeitam o modo atual. O FAB (em modo retry) e o overlay de erro usam `retry()`.
+- `tasks.storeFetchCategory(id)` define `mode = "category"` e carrega `categoriesApi.tasks(id)`; `tasks.storeFetchAll()` define `mode = "all"` e carrega `tasksApi.all()`; `tasks.storeFetchUpcoming()` define `mode = "upcoming"` e carrega `tasksApi.upcoming()`; `tasks.storeFetchRecurring()` define `mode = "recurring"` e carrega `tasksApi.recurring()`; `retry()`/`refresh()` respeitam o modo atual. O FAB (em modo retry) e o overlay de erro usam `retry()`.
 - `toggle(task)`: recebe a própria tarefa (o objeto da lista, nunca uma cópia). A data enviada é `task.occurrence_date`, com `date` da store como reserva. Inverte `done` na hora e desfaz se a API falhar. `isToggling` usa uma chave `id:data` para ignorar cliques repetidos enquanto a primeira requisição não termina.
-- Trocar `date`, `categoryId` ou o modo de busca (`day`/`category`/`all`) limpa a lista antes do fetch, para a tela não mostrar o resultado anterior enquanto carrega.
+- Trocar `date`, `categoryId` ou o modo de busca (`day`/`category`/`all`/`upcoming`/`recurring`) limpa a lista antes do fetch, para a tela não mostrar o resultado anterior enquanto carrega.
 - `useAlarms` chama a API direto, sem passar pelas stores: seus erros são ignorados em silêncio e não afetam `hasFailed`.
 
 ## 9. Estados da tela e tratamento de erros
@@ -304,7 +304,7 @@ As listas de tarefas verificam os estados nesta ordem:
 
 Enquanto `loading` está ligado, a troca de dia/modo/categoria e as ações de escrita (checkbox e FAB) ficam desabilitadas. Com isso, duas buscas nunca se sobrepõem e uma resposta antiga não sobrescreve a nova.
 
-Em `/todas`, `/categorias` e `/categorias/:id`, o estado de erro usa `tasks.loading`/`tasks.hasFailed` e o FAB em modo retry chama `tasks.retry()`; a sidebar continua funcional. O estado vazio também é específico: `/todas` mostra "Nenhuma tarefa cadastrada", `/categorias` mostra "Nenhuma tarefa nesta categoria" em cada seção sem tarefas e `/categorias/:id` mostra a mesma mensagem na área da lista.
+Em `/todas`, `/categorias` e `/categorias/:id`, o estado de erro usa `tasks.loading`/`tasks.hasFailed` e o FAB em modo retry chama `tasks.retry()`; a sidebar continua funcional. Em `/proximas` e `/recorrentes`, a lista e o FAB seguem os mesmos estados (`tasks.loading`, `tasks.hasFailed` e `tasks.retry()`); o agrupamento por dia de `/proximas` é feito na view. O estado vazio também é específico: `/todas` mostra "Nenhuma tarefa cadastrada", `/categorias` mostra "Nenhuma tarefa nesta categoria" em cada seção sem tarefas e `/categorias/:id` mostra a mesma mensagem na área da lista.
 
 ### Categorias na sidebar
 
@@ -318,14 +318,14 @@ Em `/todas`, `/categorias` e `/categorias/:id`, o estado de erro usa `tasks.load
 - Durante o retry, o overlay permanece com o botão em `loading`, para não voltar ao skeleton e evitar piscar a interface.
 - Em sucesso, o overlay some, `categories.items` vem do seeder e nunca fica vazio; "Nova categoria" e o menu de três pontos ficam disponíveis.
 
-### `storeFetch`
+### Buscas da store (`storeFetch*`)
 
 1. `loading = true`.
 2. Sucesso: preenche a lista e `hasFailed = false`.
 3. Falha: lista vazia, `hasFailed = true` e snackbar de erro.
 4. `finally`: `loading = false`.
 
-Só as buscas (`storeFetch`, `storeFetchCategory`, `storeFetchAll`) ligam e desligam `hasFailed`. Erros de `save`, `remove` e `toggle` mostram apenas a snackbar (no `toggle`, a tela volta ao estado anterior; no `save`, o `TaskDialog` ou o `CategoryFormDialog` continua aberto para a pessoa tentar de novo) e não mudam o FAB.
+Só as buscas (`storeFetch`, `storeFetchCategory`, `storeFetchAll`, `storeFetchUpcoming`, `storeFetchRecurring`) ligam e desligam `hasFailed`. Erros de `save`, `remove` e `toggle` mostram apenas a snackbar (no `toggle`, a tela volta ao estado anterior; no `save`, o `TaskDialog` ou o `CategoryFormDialog` continua aberto para a pessoa tentar de novo) e não mudam o FAB.
 
 ### FAB em modo retry
 

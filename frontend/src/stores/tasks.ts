@@ -10,7 +10,7 @@ import { type Task, type TaskPayload } from "@/types";
 import { categoriesApi } from "@/api/categories";
 
 export const useTasksStore = defineStore("tasks", () => {
-   type FetchMode = "day" | "category" | "all";
+   type FetchMode = "day" | "category" | "all" | "upcoming" | "recurring";
 
    const ui = useUiStore();
    const tasks = ref<Task[]>([]);
@@ -85,9 +85,57 @@ export const useTasksStore = defineStore("tasks", () => {
       }
    }
 
+   async function storeFetchUpcoming() {
+      mode.value = "upcoming";
+      categoryId.value = null;
+
+      await nextTick();
+      tasks.value = [];
+      loading.value = true;
+
+      try {
+         tasks.value = await tasksApi.upcoming();
+         hasFailed.value = false;
+      } catch (e) {
+         tasks.value = [];
+         hasFailed.value = true;
+         ui.notify(apiError(e), "error");
+      } finally {
+         loading.value = false;
+      }
+   }
+
+   async function storeFetchRecurring() {
+      mode.value = "recurring";
+      categoryId.value = null;
+
+      await nextTick();
+      tasks.value = [];
+      loading.value = true;
+
+      try {
+         tasks.value = await tasksApi.recurring();
+         hasFailed.value = false;
+      } catch (e) {
+         tasks.value = [];
+         hasFailed.value = true;
+         ui.notify(apiError(e), "error");
+      } finally {
+         loading.value = false;
+      }
+   }
+
    async function refresh() {
       if (mode.value === "all") {
          return storeFetchAll();
+      }
+
+      if (mode.value === "upcoming") {
+         return storeFetchUpcoming();
+      }
+
+      if (mode.value === "recurring") {
+         return storeFetchRecurring();
       }
 
       if (mode.value === "category" && categoryId.value != null) {
@@ -169,6 +217,8 @@ export const useTasksStore = defineStore("tasks", () => {
       storeFetch,
       storeFetchCategory,
       storeFetchAll,
+      storeFetchUpcoming,
+      storeFetchRecurring,
       save,
       remove,
       isToggling,
