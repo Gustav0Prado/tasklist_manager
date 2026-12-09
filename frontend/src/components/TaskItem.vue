@@ -5,6 +5,7 @@
          <!-- Sempre aparece -->
          <template #prepend>
             <v-checkbox
+               v-if="!hideCheck"
                :model-value="item.done"
                class="h-full"
                density="compact"
@@ -37,7 +38,7 @@
 
          <template #append>
             <v-chip
-               v-if="item.recurrence_type != 'none'"
+               v-if="recurrenceInterval"
                size="small"
                color="secondary"
                variant="tonal"
@@ -103,10 +104,17 @@ import { type Task } from "@/types";
 
 const tasksStore = useTasksStore();
 
-const props = defineProps<{
-   item: Task;
-   hideDate: boolean;
-}>();
+const props = withDefaults(
+   defineProps<{
+      item: Task;
+      hideDate?: boolean;
+      hideCheck?: boolean;
+   }>(),
+   {
+      hideDate: false,
+      hideCheck: false,
+   },
+);
 
 const cardExpanded = ref(false);
 
@@ -120,19 +128,40 @@ const subtitle = [
    .filter(Boolean)
    .join(" · ");
 
-// Recorrência de tarefas
 const WEEK_DAYS = ["dom", "seg", "ter", "qua", "qui", "sex", "sab"];
+
 const days = props.item.recurrence_days ?? [];
 const recurrenceDays = days.map((day) => WEEK_DAYS[day]);
-const recurrenceInterval = days.every((day, index) => {
-   const previous = days[index - 1];
-   return index === 0 || (previous !== undefined && day === previous + 1);
-})
-   ? `${recurrenceDays[0]} a ${recurrenceDays.at(-1)}`
-   : recurrenceDays.join(", ");
+
+let recurrenceInterval: string | null;
+
+switch (true) {
+   case props.item.recurrence_type === "daily":
+      recurrenceInterval = "Diária";
+      break;
+
+   case props.item.recurrence_type === "monthly":
+      recurrenceInterval = "Mensal";
+      break;
+
+   case days.length > 0 &&
+      days.every((day, index) => {
+         const previous = days[index - 1];
+         return index === 0 || (previous !== undefined && day === previous + 1);
+      }):
+      recurrenceInterval = `${recurrenceDays[0]} a ${recurrenceDays.at(-1)}`;
+      break;
+
+   case days.length > 0:
+      recurrenceInterval = recurrenceDays.join(", ");
+      break;
+
+   default:
+      recurrenceInterval = null;
+}
 
 // Funções do card
-function formatDate(taskDate: string | null): string | null {
+function formatDate(taskDate: string | null): string {
    if (taskDate) {
       const dateObj = parseISO(taskDate);
 
@@ -143,7 +172,7 @@ function formatDate(taskDate: string | null): string | null {
       return format(dateObj, "dd/MM", { locale: ptBR });
    }
 
-   return null;
+   return "Sem data";
 }
 
 function setColor(item: Task): string {

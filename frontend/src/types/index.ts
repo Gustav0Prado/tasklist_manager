@@ -52,3 +52,5 @@ export type CategoryNavItem = Category | AllCategoriesItem;
 export const isAllCategoriesItem = (
    item: CategoryNavItem,
 ): item is AllCategoriesItem => "is_all" in item;
+
+export type groupOption = "none" | "date" | "occurrence_date" | "category";

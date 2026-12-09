@@ -5,22 +5,27 @@
 
       <!-- Rotas -->
       <v-main>
-         <router-view />
+         <div class="relative min-h-full">
+            <router-view />
+            <errorOverlay v-if="tasksStore.hasFailed" />
+         </div>
       </v-main>
 
-      <!-- Diálogos globais -->
-      <AlarmDialog />
+      <!-- Botões FAB -->
       <AppFAB
          v-if="route.path != '/configuracoes'"
          @click="showTaskDialog = true"
       />
 
       <AppFAB
-         v-if="route.path != '/configuracoes'"
+         v-if="route.path != '/configuracoes' && !tasksStore.hasFailed"
          @click="showFilterDialog = true"
          icon="mdi-magnify"
          :pos="20"
       />
+
+      <!-- Diálogos globais -->
+      <AlarmDialog />
 
       <CategoryFormDialog v-model="showCategoryDialog" />
       <TaskDialog v-model="showTaskDialog" />
@@ -55,10 +60,12 @@ import AppFAB from "./components/AppFAB.vue";
 import AppSidebar from "./components/AppSidebar.vue";
 import CategoryFormDialog from "./components/CategoryFormDialog.vue";
 import TaskDialog from "./components/TaskDialog.vue";
+import ErrorOverlay from "./components/ErrorOverlay.vue";
 import { useRoute } from "vue-router";
 
 import { useCategoriesStore } from "./stores/categories";
 import { useUiStore } from "./stores/ui";
+import { useTasksStore } from "./stores/tasks";
 
 const route = useRoute();
 const showTaskDialog = ref(false);
@@ -87,6 +94,7 @@ const snackbarConfig = {
 // const alarms = useAlarms();
 const uiStore = useUiStore();
 const categoriesStore = useCategoriesStore();
+const tasksStore = useTasksStore();
 
 onMounted(() => {
    categoriesStore.storeFetch();
@@ -98,5 +106,3 @@ onMounted(() => {
    }
 });
 </script>
-
-<style></style>
