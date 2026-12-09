@@ -1,5 +1,21 @@
 <template>
-   <v-btn icon="mdi-plus" color="primary" class="fixed bottom-6 right-6 z-50" />
+   <v-btn
+      :icon="icon"
+      color="primary"
+      class="fixed z-50 bottom-6"
+      :style="{ right: `${pos * 4}px` }"
+   />
 </template>
 
-<script setup lang="ts"></script>
+<script setup lang="ts">
+withDefaults(
+   defineProps<{
+      icon?: string;
+      pos?: number;
+   }>(),
+   {
+      icon: "mdi-plus",
+      pos: 6,
+   },
+);
+</script>

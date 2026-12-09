@@ -15,6 +15,13 @@
          @click="showTaskDialog = true"
       />
 
+      <AppFAB
+         v-if="route.path != '/configuracoes'"
+         @click="showFilterDialog = true"
+         icon="mdi-magnify"
+         :pos="20"
+      />
+
       <CategoryFormDialog v-model="showCategoryDialog" />
       <TaskDialog v-model="showTaskDialog" />
 
@@ -56,6 +63,7 @@ import { useUiStore } from "./stores/ui";
 const route = useRoute();
 const showTaskDialog = ref(false);
 const showCategoryDialog = ref(false);
+const showFilterDialog = ref(false);
 
 const snackbarConfig = {
    success: {

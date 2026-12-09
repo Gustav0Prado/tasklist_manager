@@ -33,7 +33,7 @@
             :items="categoryLinks"
             :start-index="1"
             dim-inactive
-            outline-none
+            outlineNone
          />
 
          <div
