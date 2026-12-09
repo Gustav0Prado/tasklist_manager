@@ -1,15 +1,17 @@
 <template>
    <div>
       <!-- Conteúdo do card -->
-      <v-card :color="setColor(item)" rounded="10px">
+      <v-card :color="setColor(item)" variant="tonal" rounded="10px">
          <!-- Sempre aparece -->
          <template #prepend>
             <v-checkbox
+               :model-value="item.done"
                class="h-full"
                density="compact"
                color="primary"
                hide-details
                @click.stop
+               @update:model-value="tasksStore.toggle(item)"
             />
          </template>
 
@@ -95,8 +97,11 @@
 <script setup lang="ts">
 import { parseISO, format, isYesterday, isToday, isTomorrow } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { type Task } from "@/types";
 import { ref } from "vue";
+import { useTasksStore } from "@/stores/tasks";
+import { type Task } from "@/types";
+
+const tasksStore = useTasksStore();
 
 const props = defineProps<{
    item: Task;
