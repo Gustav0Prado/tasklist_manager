@@ -14,23 +14,23 @@
          </template>
 
          <template #title>
-            <span :class="{ 'line-through': item.done }">
-               {{ item.title }}
-            </span>
-         </template>
-
-         <template #subtitle>
-            <div class="flex items-center gap-2 flex-wrap">
-               <span class="whitespace-normal">{{ subtitle }}</span>
+            <div class="flex flex-row items-center gap-2">
+               <span :class="{ 'line-through': item.done }">
+                  {{ item.title }}
+               </span>
                <v-chip
                   v-if="item.category"
                   size="x-small"
                   :color="item.category.color"
-                  variant="tonal"
+                  variant="flat"
                >
                   {{ item.category.name }}
                </v-chip>
             </div>
+         </template>
+
+         <template #subtitle>
+            <span class="whitespace-normal">{{ subtitle }}</span>
          </template>
 
          <template #append>
@@ -152,3 +152,9 @@ function setColor(item: Task): string {
    return "text-white";
 }
 </script>
+
+<style lang="css">
+:deep(.v-card-item) {
+   align-items: center;
+}
+</style>
