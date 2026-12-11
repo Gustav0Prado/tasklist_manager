@@ -1,10 +1,5 @@
 <template>
-   <TaskView
-      title="Todas"
-      :loading="loading"
-      :hideDate="true"
-      :taskList="taskList"
-   />
+   <TaskView title="Todas" :loading="loading" :taskList="taskList" />
 </template>
 
 <script setup lang="ts">

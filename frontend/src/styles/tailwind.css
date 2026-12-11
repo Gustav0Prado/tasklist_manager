@@ -1,2 +1,48 @@
 @import "tailwindcss/theme.css" layer(theme);
 @import "tailwindcss/utilities.css" layer(tailwind);
+
+/*
+ * O Vuetify aplica `.v-theme--dark` no elemento raiz do app (`.v-application`),
+ * então usamos essa classe como variante `dark:` em vez do padrão
+ * `prefers-color-scheme`. Assim `dark:` acompanha tanto o tema do sistema
+ * quanto uma troca manual via `theme.change("dark")`.
+ */
+@custom-variant dark (&:where(.v-theme--dark, .v-theme--dark *));
+
+/*
+ * Tokens do design base (design_base/layout.html) expostos ao Tailwind.
+ * Os valores vêm do tema do Vuetify (`--v-theme-*`), que é recalculado em
+ * light/dark automaticamente.
+ *
+ * `inline` faz os utilitários usarem `var(--v-theme-*)` direto no elemento,
+ * acompanhando a troca de tema sem precisar redeclarar as variáveis.
+ */
+@theme inline {
+   --color-background: rgb(var(--v-theme-background));
+   --color-surface: rgb(var(--v-theme-surface));
+   --color-surface-light: rgb(var(--v-theme-surface-light));
+   --color-line: rgb(var(--v-theme-line));
+   --color-ink: rgb(var(--v-theme-ink));
+   --color-muted: rgb(var(--v-theme-muted));
+   --color-primary: rgb(var(--v-theme-primary));
+   --color-primary-soft: rgb(var(--v-theme-primary-soft));
+   --color-secondary: rgb(var(--v-theme-secondary));
+   --color-success: rgb(var(--v-theme-success));
+   --color-warning: rgb(var(--v-theme-warning));
+   --color-error: rgb(var(--v-theme-error));
+   --color-info: rgb(var(--v-theme-info));
+}
+
+@layer vuetify-components {
+   /* Variante outlined: usa `line` no contorno em vez de currentColor/0.38 */
+   .v-field--variant-outlined .v-field__outline {
+      color: rgb(var(--v-theme-line));
+      --v-field-border-opacity: 1;
+   }
+
+   /* Variante solo: o Vuetify deixa a borda transparente; aplicamos `line` */
+   .v-field--variant-solo,
+   .v-field--variant-solo-filled {
+      border: 1px solid rgb(var(--v-theme-line));
+   }
+}

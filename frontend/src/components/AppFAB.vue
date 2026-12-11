@@ -2,16 +2,16 @@
    <v-btn
       v-if="!hasFailed"
       :icon="icon"
-      color="primary"
-      class="fixed bottom-6 z-9999"
+      variant="flat"
+      class="fixed bottom-6 z-9999 bg-primary/30 text-primary hover:bg-primary/40"
       :style="{ right: `${pos * 4}px` }"
    />
 
    <v-btn
       v-else
       icon="mdi-autorenew"
-      color="primary"
-      class="fixed bottom-6 z-9999"
+      variant="flat"
+      class="fixed bottom-6 z-9999 bg-primary/30 text-primary hover:bg-primary/40"
       :style="{ right: `${pos * 4}px` }"
       @click="tasksStore.retry()"
    />

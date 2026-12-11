@@ -54,3 +54,8 @@ export const isAllCategoriesItem = (
 ): item is AllCategoriesItem => "is_all" in item;
 
 export type groupOption = "none" | "date" | "occurrence_date" | "category";
+
+export interface ListItem {
+   id: string | number | null;
+   name: string;
+}

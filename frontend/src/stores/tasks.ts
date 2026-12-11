@@ -28,13 +28,11 @@ export const useTasksStore = defineStore("tasks", () => {
    async function storeFetch() {
       tasks.value = [];
       mode.value = "day";
+      categoryId.value = null;
       loading.value = true;
 
       try {
-         tasks.value = await tasksApi.index(
-            date.value,
-            categoryId.value ?? undefined,
-         );
+         tasks.value = await tasksApi.index();
          hasFailed.value = false;
       } catch (e) {
          tasks.value = [];

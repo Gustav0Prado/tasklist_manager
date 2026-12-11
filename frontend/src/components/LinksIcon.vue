@@ -10,12 +10,9 @@
          :title="item.title"
          class="relative flex items-center justify-center w-10 h-10 rounded-xl overflow-hidden no-underline transition-colors"
          :class="[
-            isActive(item)
-               ? 'text-[rgb(var(--v-theme-primary))]'
-               : 'text-[rgba(var(--v-theme-on-surface),0.7)] hover:bg-[rgba(var(--v-theme-on-surface),0.08)]',
+            isActive(item) ? 'text-primary' : 'text-ink/70 hover:bg-ink/8',
             {
-               'before:absolute before:inset-0 before:bg-black/60 before:z-10':
-                  dimInactive && !isActive(item),
+               'opacity-60 hover:opacity-100': dimInactive && !isActive(item),
             },
          ]"
       >

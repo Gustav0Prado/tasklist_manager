@@ -8,7 +8,7 @@
    >
       <TaskLinks :compact-rail="compactRail" @toggle="toggleRail" />
 
-      <v-divider color="white" class="my-2" />
+      <v-divider color="white" class="mx-4 opacity-40" />
 
       <CategoriesLinks
          :compact-rail="compactRail"
