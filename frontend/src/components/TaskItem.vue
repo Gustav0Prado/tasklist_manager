@@ -64,7 +64,7 @@
                      variant="flat"
                      class="flex-1 bg-primary/20 text-primary hover:bg-primary/30"
                      prepend-icon="mdi-pencil"
-                     @click.stop
+                     @click.stop="uiStore.openTask(item)"
                   >
                      Editar
                   </v-btn>
@@ -75,7 +75,7 @@
                      variant="flat"
                      class="flex-1 bg-error/20 text-error hover:bg-error/30"
                      prepend-icon="mdi-trash-can"
-                     @click.stop
+                     @click.stop="tasksStore.remove(item.id)"
                   >
                      Remover
                   </v-btn>
@@ -102,7 +102,9 @@ import { ptBR } from "date-fns/locale";
 import { ref } from "vue";
 import { useTasksStore } from "@/stores/tasks";
 import { type Task } from "@/types";
+import { useUiStore } from "@/stores/ui";
 
+const uiStore = useUiStore();
 const tasksStore = useTasksStore();
 
 const props = withDefaults(
