@@ -28,6 +28,12 @@ main{padding:24px;max-width:760px;width:100%}
 main.show-date .task .m .d{display:inline}
 .task.done .t b{text-decoration:line-through;color:var(--mut)}
 .chip{font-size:.8rem;padding:2px 10px;border-radius:99px;background:var(--pri-s);color:var(--pri)}
+/* Seletor de dias da semana (recorrência weekly). */
+.week{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.week[hidden]{display:none}
+.week .hint{flex-basis:100%;margin:0 0 2px}
+.week .day{min-width:44px;padding:8px 10px;border:1px solid var(--line);border-radius:99px;background:var(--bg);color:inherit;font:inherit;font-size:.85rem;cursor:pointer}
+.week .day.sel{background:var(--pri);border-color:var(--pri);color:#fff}
 .empty{color:var(--mut);padding:24px;text-align:center}
 .fab{position:fixed;right:24px;bottom:24px;width:56px;height:56px;border:0;border-radius:50%;background:var(--pri);color:#fff;font-size:2rem;line-height:1;display:grid;place-items:center;cursor:pointer;box-shadow:0 8px 20px rgba(10,14,26,.28);z-index:20;transition:transform .15s ease,box-shadow .15s ease}
 .fab:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(10,14,26,.34)}
@@ -98,6 +104,17 @@ input[type=text],select{width:100%;padding:10px;border-radius:10px;border:1px so
   <div class="pick"><div><div class="cal" id="cal"></div></div><div><div class="tm" id="tm">--:--</div><div class="dial" id="dial"></div><div class="row" style="margin-top:8px"><button class="btn ghost" id="hBtn">Horas</button><button class="btn ghost" id="mBtn">Minutos</button></div></div></div>
   <label>Repetir</label>
   <select id="taskRecurrence"><option value="none">Não repetir</option><option value="daily">Todo dia</option><option value="weekly">Dias da semana</option><option value="monthly">Dia do mês</option></select>
+  <!-- Só aparece quando a recorrência é "weekly". data-weekday segue recurrence_days (0 = domingo). -->
+  <div class="week" id="weekDays" role="group" aria-label="Dias da semana" hidden>
+    <p class="hint">Em quais dias da semana?</p>
+    <button type="button" class="day" data-weekday="0" aria-pressed="false">Dom</button>
+    <button type="button" class="day" data-weekday="1" aria-pressed="false">Seg</button>
+    <button type="button" class="day" data-weekday="2" aria-pressed="false">Ter</button>
+    <button type="button" class="day" data-weekday="3" aria-pressed="false">Qua</button>
+    <button type="button" class="day" data-weekday="4" aria-pressed="false">Qui</button>
+    <button type="button" class="day" data-weekday="5" aria-pressed="false">Sex</button>
+    <button type="button" class="day" data-weekday="6" aria-pressed="false">Sáb</button>
+  </div>
   <div class="foot"><button class="btn ghost" onclick="closeM('mTask')">Cancelar</button><button class="btn" onclick="closeM('mTask')">Salvar tarefa</button></div>
 </div></div>
 
@@ -124,6 +141,7 @@ const views={
 };
 let currentView=views.today;
 let selectedDay=null;
+let selectedWeekDays=new Set();
 const recurrenceLabels={none:"nenhuma",daily:"diária",weekly:"semanal",monthly:"mensal"};
 
 // Calendário (só dias do mês atual)
@@ -145,11 +163,33 @@ function dial(){const vals=mode==='h'?[...Array(12).keys()].map(i=>i||12):[0,5,1
 $('dial').onclick=e=>{const v=e.target.dataset.v;if(v===undefined)return;if(mode==='h'){h=+v;mode='m'}else m=+v;dial()};
 $('hBtn').onclick=()=>{mode='h';dial()};$('mBtn').onclick=()=>{mode='m';dial()};dial();
 
+// Dias da semana: aparece só em "weekly" e mantém o estado dos botões.
+const weekDays=$('weekDays');
+const weekButtons=[...weekDays.querySelectorAll('.day')];
+function refreshWeekDays(){
+  weekDays.hidden=$('taskRecurrence').value!=='weekly';
+  weekButtons.forEach(b=>{
+    const selected=selectedWeekDays.has(Number(b.dataset.weekday));
+    b.classList.toggle('sel',selected);
+    b.setAttribute('aria-pressed',String(selected));
+  });
+}
+$('taskRecurrence').onchange=refreshWeekDays;
+weekDays.onclick=e=>{
+  const button=e.target.closest('.day');
+  if(!button)return;
+  const day=Number(button.dataset.weekday);
+  selectedWeekDays.has(day)?selectedWeekDays.delete(day):selectedWeekDays.add(day);
+  refreshWeekDays();
+};
+
 function openNewTask(){
   const cfg=currentView;
   $('taskTitle').value='';
   $('taskCategory').value=cfg.category;
   $('taskRecurrence').value=cfg.recurrence;
+  selectedWeekDays=new Set();
+  refreshWeekDays();
   h=null;m=null;mode='h';dial();
   selectDay(cfg.date==='today'?todayDay:null);
 

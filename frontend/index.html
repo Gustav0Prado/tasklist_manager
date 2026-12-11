@@ -16,38 +16,41 @@
             flex-direction: column;
             align-items: center;
             justify-content: center;
-            background-color: #f5f5f5; /* Fundo claro, combine com seu tema */
+            background-color: #f3f5f9; /* --bg (tema claro) */
             z-index: 9999;
             transition: opacity 0.3s ease;
          }
 
-         /* Modo escuro opcional */
-         @media (prefers-color-scheme: dark) {
-            #app-loading {
-               background-color: #121212;
-            }
-            #app-loading .loading-text {
-               color: #e0e0e0;
-            }
+         .loading-text {
+            margin-top: 20px;
+            font-family: "Roboto", sans-serif;
+            font-size: 14px;
+            color: #6b7488; /* --mut (tema claro) */
+            letter-spacing: 0.5px;
          }
 
          /* Spinner circular animado */
          .loading-spinner {
             width: 56px;
             height: 56px;
-            border: 5px solid rgba(25, 118, 210, 0.2); /* Cor base (primary) com transparência */
-            border-top-color: #1976d2; /* Cor primary do Vuetify */
+            border: 5px solid rgba(75, 91, 214, 0.2); /* --pri com transparência */
+            border-top-color: #4b5bd6; /* --pri (tema claro) */
             border-radius: 50%;
             animation: spin 0.9s linear infinite;
          }
 
-         /* Texto opcional abaixo do spinner */
-         .loading-text {
-            margin-top: 20px;
-            font-family: "Roboto", sans-serif;
-            font-size: 14px;
-            color: #555;
-            letter-spacing: 0.5px;
+         /* Modo escuro opcional */
+         @media (prefers-color-scheme: dark) {
+            #app-loading {
+               background-color: #141824; /* --bg (tema escuro) */
+            }
+            #app-loading .loading-text {
+               color: #9aa3ba; /* --mut (tema escuro) */
+            }
+            #app-loading .loading-spinner {
+               border-color: rgba(140, 152, 255, 0.2);
+               border-top-color: #8c98ff; /* --pri (tema escuro) */
+            }
          }
 
          /* Animação de rotação */

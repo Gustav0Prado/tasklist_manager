@@ -1,7 +1,7 @@
 <template>
    <v-app>
       <!-- App Bar -->
-      <AppSidebar @open-category-dialog="showCategoryDialog = true" />
+      <AppSidebar @open-category-dialog="uiStore.openCategory()" />
 
       <!-- Rotas -->
       <v-main>
@@ -13,22 +13,32 @@
 
       <!-- Botões FAB -->
       <AppFAB
-         v-if="route.path != '/configuracoes'"
-         @click="showTaskDialog = true"
+         v-if="route.path != '/configuracoes' && showButtons"
+         @click="openTask()"
       />
 
       <AppFAB
-         v-if="route.path != '/configuracoes' && !tasksStore.hasFailed"
-         @click="showFilterDialog = true"
+         v-if="
+            route.path != '/configuracoes' &&
+            !tasksStore.hasFailed &&
+            showButtons
+         "
+         @click="uiStore.openFilter()"
          icon="mdi-magnify"
          :pos="20"
       />
 
       <!-- Diálogos globais -->
       <AlarmDialog />
-
-      <CategoryFormDialog v-model="showCategoryDialog" />
-      <TaskDialog v-model="showTaskDialog" />
+      <CategoryFormDialog
+         :model-value="uiStore.categoryDialog"
+         @update:model-value="onCategoryDialogUpdate"
+      />
+      <TaskDialog
+         :model-value="uiStore.taskDialog"
+         @update:model-value="onTaskDialogUpdate"
+         :lists="[categoriesStore.items]"
+      />
 
       <!-- Snackbar -->
       <v-snackbar
@@ -54,23 +64,20 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from "vue";
+import { computed, onMounted } from "vue";
+import { useRoute } from "vue-router";
 import AlarmDialog from "./components/AlarmDialog.vue";
 import AppFAB from "./components/AppFAB.vue";
 import AppSidebar from "./components/AppSidebar.vue";
 import CategoryFormDialog from "./components/CategoryFormDialog.vue";
 import TaskDialog from "./components/TaskDialog.vue";
 import ErrorOverlay from "./components/ErrorOverlay.vue";
-import { useRoute } from "vue-router";
 
 import { useCategoriesStore } from "./stores/categories";
 import { useUiStore } from "./stores/ui";
 import { useTasksStore } from "./stores/tasks";
 
 const route = useRoute();
-const showTaskDialog = ref(false);
-const showCategoryDialog = ref(false);
-const showFilterDialog = ref(false);
 
 const snackbarConfig = {
    success: {
@@ -95,6 +102,37 @@ const snackbarConfig = {
 const uiStore = useUiStore();
 const categoriesStore = useCategoriesStore();
 const tasksStore = useTasksStore();
+
+const showButtons = computed(
+   () =>
+      !uiStore.taskDialog && !uiStore.categoryDialog && !uiStore.filterDialog,
+);
+
+function openTask() {
+   const defaults: {
+      date?: string;
+      categoryId?: number;
+      recurrenceType?: "daily";
+   } = {};
+
+   if (route.name === "today") {
+      defaults.date = tasksStore.date;
+   } else if (route.name === "recurring") {
+      defaults.recurrenceType = "daily";
+   } else if (route.name === "category") {
+      defaults.categoryId = Number(route.params.id);
+   }
+
+   uiStore.openTask(undefined, defaults);
+}
+
+function onTaskDialogUpdate(value: boolean) {
+   if (!value) uiStore.closeTask();
+}
+
+function onCategoryDialogUpdate(value: boolean) {
+   if (!value) uiStore.closeCategory();
+}
 
 onMounted(() => {
    categoriesStore.storeFetch();

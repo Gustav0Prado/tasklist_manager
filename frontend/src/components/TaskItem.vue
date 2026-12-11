@@ -1,7 +1,10 @@
 <template>
-   <div>
+   <div class="border border-line rounded-xl">
       <!-- Conteúdo do card -->
-      <v-card :color="setColor(item)" variant="tonal" rounded="10px">
+      <v-card
+         :color="setColor(item)"
+         :variant="setColor(item) ? 'tonal' : 'flat'"
+      >
          <!-- Sempre aparece -->
          <template #prepend>
             <v-checkbox
@@ -58,11 +61,10 @@
                <!-- Botões de ação -->
                <div class="flex justify-center cursor-pointer">
                   <v-btn
-                     color="blue"
-                     variant="tonal"
-                     class="flex-1"
+                     variant="flat"
+                     class="flex-1 bg-primary/20 text-primary hover:bg-primary/30"
                      prepend-icon="mdi-pencil"
-                     @click.stop
+                     @click.stop="uiStore.openTask(item)"
                   >
                      Editar
                   </v-btn>
@@ -70,11 +72,10 @@
                   <v-divider vertical />
 
                   <v-btn
-                     class="flex-1"
-                     color="error"
-                     variant="tonal"
+                     variant="flat"
+                     class="flex-1 bg-error/20 text-error hover:bg-error/30"
                      prepend-icon="mdi-trash-can"
-                     @click.stop
+                     @click.stop="tasksStore.remove(item.id)"
                   >
                      Remover
                   </v-btn>
@@ -101,7 +102,9 @@ import { ptBR } from "date-fns/locale";
 import { ref } from "vue";
 import { useTasksStore } from "@/stores/tasks";
 import { type Task } from "@/types";
+import { useUiStore } from "@/stores/ui";
 
+const uiStore = useUiStore();
 const tasksStore = useTasksStore();
 
 const props = withDefaults(
@@ -175,15 +178,13 @@ function formatDate(taskDate: string | null): string {
    return "Sem data";
 }
 
-function setColor(item: Task): string {
-   if (taskDate) {
-      if (item.recurrence_type === "none") {
-         if (taskDate < today && !item.done) return "error";
-         else if (item.done) return "success";
-      }
+function setColor(item: Task): "error" | "success" | undefined {
+   if (taskDate && item.recurrence_type === "none") {
+      if (taskDate < today && !item.done) return "error";
+      if (item.done) return "success";
    }
 
-   return "text-white";
+   return undefined;
 }
 </script>
 

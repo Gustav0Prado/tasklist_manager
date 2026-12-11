@@ -6,15 +6,18 @@
       :prepend-icon="item.icon"
       :to="item.to"
       :color="item.tonal ? undefined : 'primary'"
-      :base-color="item.tonal ? item.color : undefined"
       rounded="xl"
-      :variant="item.tonal || isActive(item) ? 'tonal' : 'text'"
+      :variant="item.tonal ? 'text' : isActive(item) ? 'tonal' : 'text'"
+      :style="
+         item.tonal && item.color
+            ? categoryStyle(item.color, isActive(item))
+            : undefined
+      "
       density="compact"
       class="custom-compact-list [&_.v-list-item-title]:text-sm"
       :class="{
-         'before:absolute before:inset-0 before:bg-black/50':
-            dimInactive && !isActive(item),
-         '[&_.v-list-item-title]:brightness-175': isActive(item),
+         'opacity-75 hover:opacity-100': dimInactive && !isActive(item),
+         '[&_.v-list-item-title]:brightness-175': isActive(item) && !item.tonal,
       }"
    >
       <template v-if="item.color" #prepend>
@@ -59,6 +62,19 @@ const route = useRoute();
 
 function isActive(item: LinkItem) {
    return route.path === item.to;
+}
+
+/*
+ * As categorias usam uma cor hex livre, então o `tonal` padrão do Vuetify
+ * fica pálido demais no tema claro e o texto na cor pura perde contraste.
+ * O fundo é montado com a própria cor e o texto é puxado em direção ao `ink`
+ * do tema: escurece no claro e clareia no escuro.
+ */
+function categoryStyle(color: string, active: boolean) {
+   return {
+      backgroundColor: `color-mix(in srgb, ${color} ${active ? 26 : 14}%, transparent)`,
+      color: `color-mix(in srgb, ${color} 55%, rgb(var(--v-theme-ink)))`,
+   };
 }
 </script>
 
