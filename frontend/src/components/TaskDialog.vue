@@ -1,7 +1,10 @@
 <template>
    <v-dialog v-model="showDialog" opacity="80%" width="70%">
       <v-card class="p-5 rounded-3xl">
-         <v-card-title class="pa-2"> Nova tarefa </v-card-title>
+         <v-card-title v-if="uiStore.editingTask === null" class="pa-2">
+            Nova tarefa
+         </v-card-title>
+         <v-card-title v-else class="pa-2"> Editar tarefa </v-card-title>
          <v-card-subtitle class="pa-2">
             Configuração da tela - Data: hoje · Categoria: nenhuma
          </v-card-subtitle>
