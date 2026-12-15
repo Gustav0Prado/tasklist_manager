@@ -45,7 +45,7 @@ tasklist_manager/
    ├─ stores/                 # ui.ts, tasks.ts, categories.ts
    ├─ styles/                 # layers.css, tailwind.css
    ├─ types/index.ts
-   └─ views/                  # TodayView, AllTasksView, CategoriesView, CategoryView, UpcomingView, RecurringView, SettingsView
+   └─ views/                  # TodayView, AllView, CategoriesView, CategoryView, UpcomingView, RecurringView, SettingsView
 ```
 
 ## 3. Modelo de dados
@@ -211,10 +211,10 @@ Ajustes únicos no Laravel:
    - Clicar no nome da categoria navega para `/categorias/:id`.
    - A sidebar alterna entre o modo expandido e o rail. No rail, os links viram ícones e as categorias usam um marcador colorido; o conteúdo textual só aparece com a sidebar aberta.
 - **Telas de listagem** (Hoje, Todas, Categorias, Categoria, Próximas, Recorrentes): sidebar + main; o cabeçalho da tela mostra apenas o título. A criação de tarefa fica em um **FAB** fixo no canto inferior direito, presente em todas as views com tarefas; Configurações não tem FAB.
-- **FAB por tela:** o `AppFAB` deriva a configuração da rota atual e abre o `TaskDialog` já preenchido com `ui.openTask(undefined, defaults)`:
+- **FAB por tela:** o `App.vue` deriva a configuração da rota atual e chama `ui.openTask(undefined, defaults)`; o `AppFAB` apenas renderiza o botão e emite o clique (ou o retry quando `tasks.hasFailed`):
    - `/hoje` → `date` = dia selecionado (por padrão, hoje);
    - `/recorrentes` → `recurrence_type = "daily"` (todo dia);
-   - `/categorias/:id` (e a rota antiga `/categoria/:id`) → `category_id = id`;
+   - `/categorias/:id` → `category_id = id`;
    - `/todas`, `/categorias` e `/proximas` → sem configuração padrão, a pessoa escolhe no diálogo.
 - **`/todas`**: cabeçalho "Todas"; FAB sem configuração padrão; lista plana de todas as tarefas, inclusive sem categoria; a meta mostra data/hora e a categoria (ou "Sem categoria").
 - **`/categorias`**: cabeçalho "Categorias"; FAB sem configuração padrão; uma seção por categoria, apenas com tarefas que têm categoria; tarefas sem categoria não aparecem. Cada seção mostra a cor e o nome da categoria, e categorias sem tarefas exibem uma mensagem de vazio.
@@ -222,7 +222,6 @@ Ajustes únicos no Laravel:
 - **`/proximas`**: cabeçalho "Próximas"; FAB sem configuração padrão; lista agrupada por `occurrence_date`, com o dia da ocorrência (`occurrence_date`, `DD/MM`) antes da hora na meta de cada tarefa.
 - **`/recorrentes`**: cabeçalho "Recorrentes"; FAB com `recurrence_type = "daily"`; cada tarefa aparece uma vez, sem checkbox, com a data da regra (`date`, `DD/MM`) quando houver, hora, categoria e o chip de recorrência. `occurrence_date` é `null` nessa lista: são definições, não ocorrências.
 - **Recorrentes:** nas três telas (`/todas`, `/categorias` e `/categorias/:id`), cada tarefa recorrente aparece uma vez, com o chip de recorrência e **sem checkbox**; a conclusão de ocorrências continua em Hoje/Próximas.
-- A rota antiga **`/categoria/:id`** continua como está (não é removida nem redirecionada).
 - Criar e editar tarefas e categorias não tem rota: são diálogos globais abertos pela store `ui`.
 
 ### Rotas
@@ -231,10 +230,9 @@ Ajustes únicos no Laravel:
 | ---------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
 | `/`              | redireciona para `/hoje` |                                                                                                                               |
 | `/hoje`          | `TodayView`              | `tasks.storeFetch()`: ocorrências do dia                                                                                      |
-| `/todas`         | `AllTasksView`           | `tasks.storeFetchAll()`: lista plana de todas as tarefas, inclusive sem categoria                                             |
+| `/todas`         | `AllView`                | `tasks.storeFetchAll()`: lista plana de todas as tarefas, inclusive sem categoria                                             |
 | `/categorias`    | `CategoriesView`         | `tasks.storeFetchAll()` + `categories.items`: apenas tarefas com categoria, agrupadas por categoria                           |
 | `/categorias/:id`| `CategoryView`           | `tasks.storeFetchCategory(id)`: todas as tarefas da categoria, sem filtro de data                                             |
-| `/categoria/:id` | `TodayView`              | rota antiga mantida: `tasks.storeFetch()` com `categoryId = id`                                                               |
 | `/proximas`      | `UpcomingView`           | `tasks.storeFetchUpcoming()` agrupado por `occurrence_date` no frontend                                                       |
 | `/recorrentes`   | `RecurringView`          | `tasks.storeFetchRecurring()`, sem checkbox                                                                                   |
 | `/configuracoes` | `SettingsView`           | botão de permissão de notificação                                                                                             |
@@ -244,19 +242,19 @@ Ajustes únicos no Laravel:
 
 | Componente           | Responsabilidade                                                                                                                                         |
 | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `App.vue`            | Estrutura (`v-app`), inicia `useAlarms`, carrega categorias e monta os diálogos globais, o `AppFAB` e a snackbar |
+| `App.vue`            | Estrutura (`v-app`), carrega categorias, deriva os defaults do FAB pela rota e monta os diálogos globais, os FABs e a snackbar |
 | `AppSidebar`         | Une `TaskLinks` e `CategoriesLinks`; menu de três pontos apenas nas categorias reais (editar/excluir; excluir oculto se `is_protected`) e overlay de erro com retry |
 | `TaskLinks`          | Links fixos da navegação (Todas → `/todas`, Hoje, Próximas, Recorrentes, Configurações) e botão que alterna a sidebar entre expandida e rail |
 | `CategoriesLinks`    | Lista de categorias da sidebar a partir de `categories.navItems`; o título "Categorias" é um rótulo (sem link), o item "Todas" navega para `/categorias` e as categorias reais para `/categorias/:id`; mantém o botão "+ Nova categoria" apenas na sidebar |
 | `LinksText` / `LinksIcon` | Variantes de renderização dos links: texto na sidebar expandida e ícone no rail, incluindo `tonal`, `dimInactive`, cor da categoria e marcador quadrado no rail |
-| `AppFAB`             | Botão flutuante fixo (`+`) das views com tarefas. Deriva a configuração da rota (data em Hoje, recorrência em Recorrentes, categoria em `/categorias/:id`) e chama `ui.openTask(undefined, defaults)`. Em `hasFailed`, vira o botão circular de retry e chama `tasks.retry()` |
-| `AllTasksView`       | Tela `/todas`: lista plana de todas as tarefas, inclusive sem categoria; meta com data/hora e categoria ou "Sem categoria"                          |
+| `AppFAB`             | Botão flutuante fixo (`+`) das views com tarefas. Apenas renderiza o botão e emite o clique; a configuração padrão é derivada no `App.vue`. Em `hasFailed`, vira o botão circular de retry e chama `tasks.retry()` |
+| `AllView`            | Tela `/todas`: lista plana de todas as tarefas, inclusive sem categoria; meta com data/hora e categoria ou "Sem categoria"                          |
 | `CategoriesView`     | Tela `/categorias`: uma seção por categoria, apenas com tarefas que têm categoria; usa `tasks.storeFetchAll()` + `categories.items` e agrupa no frontend |
 | `CategoryView`       | Tela `/categorias/:id`: todas as tarefas da categoria, sem seletor de data; categoria no cabeçalho, recorrentes uma vez e sem checkbox                |
 | `TaskList`           | Recebe `tasks` e repassa `showCheckbox`, `showCategory` e `showDate` aos itens; monta os estados de lista (seção 9)                                      |
 | `TaskItem`           | Checkbox condicional (`showCheckbox`), título, data/hora (`showDate`), categoria (`showCategory`), chip de recorrência, menu editar/excluir. Não altera a prop `task`: emite eventos e chama a store. Recorrentes não recebem checkbox nas três telas |
 | `ConfirmDialog`      | Genérico: props de título, mensagem e textos dos botões; `v-model` de abertura; evento `confirm`. Montado uma vez por tela (ou na sidebar, para excluir categoria), não por item |
-| `TaskDialog`         | Formulário de criar/editar (`TaskPayload`); usa `editingTask`, `taskDefaults` e `closeTask()` da store `ui`. Ao criar, inicializa data, categoria e recorrência com `taskDefaults`; ao editar, mantém os valores da tarefa; guarda o "salvando" em variável local |
+| `TaskDialog`         | Formulário de criar/editar (`TaskPayload`); usa `editingTask`, `taskDefaults` e `closeTask()` da store `ui`. Ao criar, inicializa título, data, categoria e recorrência com `taskDefaults`; ao editar, mantém os valores da tarefa; em caso de sucesso, salva pela store e chama `closeTask()` |
 | `DatePickerField`    | Encapsula `v-date-picker` (só dias) e emite `YYYY-MM-DD`                                                                                                 |
 | `TimePickerField`    | Encapsula o dial (`v-time-picker`) e emite `HH:mm`                                                                                                       |
 | `RecurrencesSelect`  | Tipo de repetição e, se semanal, os dias da semana                                                                                                       |
@@ -269,7 +267,7 @@ Tipos do front: `Category` tem `is_protected`; `AllCategoriesItem`/`CategoryNavI
 
 | Item                    | Conteúdo                                                                                                                                                                                               |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `stores/ui`             | `taskDialog`, `editingTask`, `taskDefaults { date, categoryId, recurrenceType }` (`defaultCategoryId` é o atalho para `taskDefaults.categoryId`), `categoryDialog`, `editingCategory`, `alarmTask`, `snackbar { show, text, type }`, `openTask(task?, defaults?)`, `closeTask()`, `openCategory()`, `showAlarm()`, `notify(text, type)`, `closeSnackbar()` |
+| `stores/ui`             | `taskDialog`, `editingTask`, `taskDefaults { title, date, categoryId, recurrenceType }` (`defaultCategoryId` é um atalho derivado de `taskDefaults.categoryId`, sem uso atual), `categoryDialog`, `editingCategory`, `alarmTask`, `snackbar { show, text, type }`, `openTask(task?, defaults?: Partial<TaskDefaults>)`, `closeTask()`, `openCategory()`, `showAlarm()`, `notify(text, type)`, `closeSnackbar()` |
 | `stores/tasks`          | `tasks`, `loading` (nasce `true`), `hasFailed` (nasce `false`), `date`, `categoryId`, `mode` (`day`/`category`/`all`/`upcoming`/`recurring`), `storeFetch()`, `storeFetchCategory(id)`, `storeFetchAll()`, `storeFetchUpcoming()`, `storeFetchRecurring()`, `refresh()`, `retry()`, `save(task, id?)`, `remove(id)`, `toggle(task)`, `isToggling(task)` |
 | `stores/categories`     | `items`, `navItems`, `loading` (nasce `true`), `hasFailed` (nasce `false`), `storeFetch()`, `save()`, `remove()` |
 | `composable/useAlarms`  | Polling de 30 s em `/tasks?date=hoje`; dispara `Notification` e `ui.showAlarm()` uma vez por tarefa/dia/hora                                                                                           |
@@ -279,7 +277,7 @@ Regras das stores:
 
 - `save(task, id?)`: com `id` faz `PUT`, sem `id` faz `POST`. Devolve `Promise<boolean>` (`true` = tarefa salva). Em caso de sucesso, mostra a snackbar de sucesso e depois `await refresh()`, que recarrega o modo atual (`day`/`category`/`all`/`upcoming`/`recurring`). Se só o `refresh` falhar, o `save` continua devolvendo `true`: a tarefa foi salva e o erro da lista aparece pelo próprio `refresh`.
 - `remove(id)`: espera a API confirmar e só então tira o item da lista atual (sem recarregar tudo). Se falhar, a lista não muda.
-- `ui.openTask(task?, defaults?)`: ao criar (`task` ausente), copia `defaults` para `taskDefaults`; ao editar (`task` presente), zera os defaults e mantém os valores da tarefa. `closeTask()` fecha o diálogo, limpa `editingTask` e zera `taskDefaults`. O `AppFAB` passa `date` em `/hoje`, `recurrenceType` em `/recorrentes` e `categoryId` em `/categorias/:id` (e `/categoria/:id`); as demais telas chamam `openTask()` sem defaults.
+- `ui.openTask(task?, defaults?: Partial<TaskDefaults>)`: ao criar (`task` ausente), copia `defaults` sobre os valores vazios; ao editar (`task` presente), zera os defaults e mantém os valores da tarefa. `closeTask()` fecha o diálogo, limpa `editingTask` e zera `taskDefaults`. O `App.vue` deriva os defaults da rota e passa `date` em `/hoje`, `recurrenceType` em `/recorrentes` e `categoryId` em `/categorias/:id`; as demais telas chamam `openTask()` sem defaults.
 - `categories` é carregada uma vez pelo `App.vue` e alimenta a `AppSidebar`; `save` e `remove` são usados pelo `CategoryFormDialog` e pelo menu de três pontos.
 - `categories.items` é o espelho fiel de `GET /api/categories` (lista leve). `navItems` é uma computed que começa com `ALL_CATEGORIES` (`id: null`, `is_all: true`) e segue com `...items`; a sidebar percorre `navItems`, mas `save`/`remove`/selects usam `items`. O item "Todas" nunca é enviado ao back-end. O type guard `isAllCategoriesItem` usa `"is_all" in item` para separar o item virtual das categorias reais. Na lista de categorias, esse item "Todas" navega para `/categorias`; o link "Todas" da navegação fixa (`TaskLinks`) é que aponta para `/todas`.
 - A sidebar é dividida em `TaskLinks` (navegação fixa e botão de recolher) e `CategoriesLinks` (`navItems` e "+ Nova categoria"). `useRail` mantém o conteúdo expandido até o fim da animação e só então troca para os ícones do rail.
@@ -391,8 +389,8 @@ A ordem geral do projeto segue os milestones da seção 13.6. A entrega de `/tod
 | 3 | 02 (#74) | `tasksApi.all()` e `categoriesApi.tasks(id)` | 01, 07 |
 | 4 | 03 (#75) | modos `day`/`category`/`all`, `refresh()` e `retry()` na store `tasks` | 02 |
 | 5 | 08 (#80) | item virtual "Todas" (`ALL_CATEGORIES`) e `navItems` na store `categories` | — |
-| 6 | 05 (#77) | `defaultCategoryId`/`taskDefaults` e `closeTask()` na store `ui` | `TaskDialog` (M4) |
-| 7 | 04 (#76) | `AllTasksView` e rota `/todas` | 03, 07, `TaskList`/`TaskItem`/`TaskDialog` (M4) |
+| 6 | 05 (#77) | `taskDefaults` e `closeTask()` na store `ui` | `TaskDialog` (M4) |
+| 7 | 04 (#76) | `AllView` e rota `/todas` | 03, 07, `TaskList`/`TaskItem`/`TaskDialog` (M4) |
 | 8 | 09 (#81) | `CategoriesView` (`/categorias`) e `CategoryView` (`/categorias/:id`) | 01, 03, 05, `TaskList`/`TaskItem` (M4) |
 | 9 | 10 (#82) | navegação da sidebar para `/todas`, `/categorias` e `/categorias/:id` | 04, 08, 09 |
 | 10 | 06 (#78) | revisão final de `ARCHITECTURE.md` e `README.md` | 01–05, 07–10 |

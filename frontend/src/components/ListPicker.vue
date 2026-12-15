@@ -14,7 +14,6 @@
 
 <script setup lang="ts">
 import type { ListItem } from "@/types";
-import { watch } from "vue";
 
 const props = defineProps<{
    fieldTitle: string;
@@ -28,14 +27,4 @@ const selected = defineModel<string | number | null>("selected", {
 function selectItem(name: string) {
    selected.value = props.list.find((item) => item.name === name)?.id ?? null;
 }
-
-watch(
-   () => props.list,
-   (list) => {
-      if (selected.value === null && list.length > 0) {
-         selected.value = list[0]?.id ?? null;
-      }
-   },
-   { immediate: true },
-);
 </script>
