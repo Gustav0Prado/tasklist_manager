@@ -1,7 +1,7 @@
 <template>
    <v-app>
       <!-- App Bar -->
-      <AppSidebar @open-category-dialog="uiStore.openCategory()" />
+      <AppSidebar />
 
       <!-- Rotas -->
       <v-main>
@@ -34,6 +34,16 @@
          :model-value="uiStore.categoryDialog"
          @update:model-value="onCategoryDialogUpdate"
       />
+      <ConfirmDialog
+         :model-value="uiStore.deleteCategoryDialog"
+         title="Excluir categoria"
+         :message="deleteCategoryMessage"
+         confirm-text="Excluir"
+         cancel-text="Cancelar"
+         confirm-color="error"
+         @update:model-value="onDeleteCategoryDialogUpdate"
+         @confirm="confirmDeleteCategory"
+      />
       <TaskDialog
          :model-value="uiStore.taskDialog"
          @update:model-value="onTaskDialogUpdate"
@@ -65,11 +75,12 @@
 
 <script setup lang="ts">
 import { computed, onMounted } from "vue";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import AlarmDialog from "./components/AlarmDialog.vue";
 import AppFAB from "./components/AppFAB.vue";
 import AppSidebar from "./components/AppSidebar.vue";
 import CategoryFormDialog from "./components/CategoryFormDialog.vue";
+import ConfirmDialog from "./components/ConfirmDialog.vue";
 import TaskDialog from "./components/TaskDialog.vue";
 import ErrorOverlay from "./components/ErrorOverlay.vue";
 
@@ -78,6 +89,7 @@ import { useUiStore } from "./stores/ui";
 import { useTasksStore } from "./stores/tasks";
 
 const route = useRoute();
+const router = useRouter();
 
 const snackbarConfig = {
    success: {
@@ -105,8 +117,19 @@ const tasksStore = useTasksStore();
 
 const showButtons = computed(
    () =>
-      !uiStore.taskDialog && !uiStore.categoryDialog && !uiStore.filterDialog,
+      !uiStore.taskDialog &&
+      !uiStore.categoryDialog &&
+      !uiStore.deleteCategoryDialog &&
+      !uiStore.filterDialog,
 );
+
+const deleteCategoryMessage = computed(() => {
+   const category = uiStore.deletingCategory;
+
+   return category
+      ? `Tem certeza de que deseja excluir a categoria "${category.name}"? As tarefas vinculadas ficarão sem categoria.`
+      : "";
+});
 
 function openTask() {
    const defaults: {
@@ -132,6 +155,22 @@ function onTaskDialogUpdate(value: boolean) {
 
 function onCategoryDialogUpdate(value: boolean) {
    if (!value) uiStore.closeCategory();
+}
+
+function onDeleteCategoryDialogUpdate(value: boolean) {
+   if (!value) uiStore.closeDeleteCategory();
+}
+
+async function confirmDeleteCategory() {
+   const category = uiStore.deletingCategory;
+   if (!category) return;
+
+   await categoriesStore.remove(category.id);
+   uiStore.closeDeleteCategory();
+
+   if (route.name === "category" && Number(route.params.id) === category.id) {
+      await router.replace({ name: "categorias" });
+   }
 }
 
 onMounted(() => {

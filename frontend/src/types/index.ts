@@ -8,6 +8,7 @@ export interface Category {
 export type TaskCategory = Pick<Category, "id" | "name" | "color">;
 
 export interface LinkItem {
+   id?: number | null;
    title: string;
    to: string;
    icon?: string;

@@ -10,10 +10,7 @@
 
       <v-divider color="white" class="mx-4 opacity-40" />
 
-      <CategoriesLinks
-         :compact-rail="compactRail"
-         @open-category-dialog="$emit('openCategoryDialog')"
-      />
+      <CategoriesLinks :compact-rail="compactRail" />
    </v-navigation-drawer>
 </template>
 

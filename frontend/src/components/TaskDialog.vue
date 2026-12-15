@@ -11,7 +11,10 @@
 
          <!-- Elementos do card para selecionar tarefa -->
          <div class="flex flex-col px-2">
-            <TextPicker v-model:taskTitle="draft.title" />
+            <TextPicker
+               v-model:title="draft.title"
+               placeholder="Ex.: Pagar a conta de luz"
+            />
 
             <NotesField v-model="draft.notes" />
 

@@ -2,11 +2,11 @@
    <v-container class="pa-0 pb-1">
       <v-label class="text-sm">Título</v-label>
       <v-text-field
-         v-model="taskTitle"
+         v-model="title"
          bg-color="background"
          name="teste"
          variant="solo"
-         label="Ex.: Pagar a conta de luz"
+         :label="placeholder"
          rounded="xl"
          clearable
       />
@@ -14,7 +14,11 @@
 </template>
 
 <script setup lang="ts">
-const taskTitle = defineModel<string>("taskTitle", {
+const title = defineModel<string>("title", {
    default: "",
+});
+
+defineProps({
+   placeholder: String,
 });
 </script>

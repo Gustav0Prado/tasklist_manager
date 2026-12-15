@@ -6,7 +6,13 @@
 
          <!-- Lista de categorias -->
          <v-list nav>
-            <LinksText :items="categoryLinks" dim-inactive showMenu />
+            <LinksText
+               :items="categoryLinks"
+               dim-inactive
+               showMenu
+               @edit="editCategory"
+               @delete="deleteCategory"
+            />
          </v-list>
 
          <!-- Botão de nova categoria -->
@@ -16,7 +22,7 @@
             :ripple="false"
             class="w-full justify-center"
             prepend-icon="mdi-plus-box"
-            @click="emit('openCategoryDialog')"
+            @click="uiStore.openCategory()"
          >
             Nova Categoria
          </v-btn>
@@ -36,13 +42,9 @@
             outlineNone
          />
 
-         <div
-            class="flex justify-center mt-1"
-            @click="emit('openCategoryDialog')"
-         >
+         <div class="flex justify-center mt-1" @click="uiStore.openCategory()">
             <div
                class="flex items-center justify-center w-10 h-10 cursor-pointer"
-               @click="console.log('clicked!!')"
             >
                <v-icon class="">mdi-plus-box</v-icon>
             </div>
@@ -54,16 +56,19 @@
 <script setup lang="ts">
 import { computed } from "vue";
 import { useCategoriesStore } from "@/stores/categories";
-import type { LinkItem } from "@/types";
+import { useUiStore } from "@/stores/ui";
+import type { Category, LinkItem } from "@/types";
 import LinksText from "@/components/LinksText.vue";
 import LinksIcon from "@/components/LinksIcon.vue";
 
 defineProps<{ compactRail: boolean }>();
 
 const categoriesStore = useCategoriesStore();
+const uiStore = useUiStore();
 
 const categoryLinks = computed<LinkItem[]>(() =>
    categoriesStore.navItems.map((cat) => ({
+      id: cat.id,
       title: cat.name,
       to: cat.id ? `/categorias/${cat.id}` : "/categorias",
       color: cat.color ? cat.color : "#D3D3D3",
@@ -72,7 +77,17 @@ const categoryLinks = computed<LinkItem[]>(() =>
    })),
 );
 
-const emit = defineEmits<{
-   openCategoryDialog: [];
-}>();
+function findCategory(item: LinkItem): Category | undefined {
+   return categoriesStore.items.find((category) => category.id === item.id);
+}
+
+function editCategory(item: LinkItem) {
+   const category = findCategory(item);
+   if (category) uiStore.openCategory(category);
+}
+
+function deleteCategory(item: LinkItem) {
+   const category = findCategory(item);
+   if (category) uiStore.openDeleteCategory(category);
+}
 </script>
