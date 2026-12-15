@@ -117,6 +117,48 @@ describe("UI Store", () => {
       expect(ui.editingCategory).toStrictEqual(category);
    });
 
+   it("deve abrir o diálogo de criação de categoria com defaults", () => {
+      const ui = useUiStore();
+
+      ui.openCategory(undefined, { name: "Estudo", color: "#123456" });
+
+      expect(ui.categoryDialog).toBe(true);
+      expect(ui.editingCategory).toBeNull();
+      expect(ui.categoryDefaults).toStrictEqual({
+         name: "Estudo",
+         color: "#123456",
+      });
+   });
+
+   it("deve limpar os defaults ao editar uma categoria", () => {
+      const ui = useUiStore();
+      const category = { id: 1 } as Category;
+
+      ui.openCategory(undefined, { name: "Estudo", color: "#123456" });
+      ui.openCategory(category);
+
+      expect(ui.editingCategory).toStrictEqual(category);
+      expect(ui.categoryDefaults).toStrictEqual({
+         name: "",
+         color: "",
+      });
+   });
+
+   it("deve abrir e fechar o diálogo de exclusão de categoria", () => {
+      const ui = useUiStore();
+      const category = { id: 1 } as Category;
+
+      ui.openDeleteCategory(category);
+
+      expect(ui.deleteCategoryDialog).toBe(true);
+      expect(ui.deletingCategory).toStrictEqual(category);
+
+      ui.closeDeleteCategory();
+
+      expect(ui.deleteCategoryDialog).toBe(false);
+      expect(ui.deletingCategory).toBeNull();
+   });
+
    it("deve definir a tarefa do alarme", () => {
       const ui = useUiStore();
       const task = { id: 1 } as Task;

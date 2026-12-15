@@ -21,6 +21,16 @@ const EMPTY_TASK_DEFAULTS: TaskDefaults = {
    recurrenceType: "none",
 };
 
+type CategoryDefaults = {
+   name: string;
+   color: string;
+};
+
+const EMPTY_CATEGORY_DEFAULTS: CategoryDefaults = {
+   name: "",
+   color: "",
+};
+
 export const useUiStore = defineStore("ui", () => {
    const taskDialog = ref(false);
    const categoryDialog = ref(false);
@@ -28,8 +38,13 @@ export const useUiStore = defineStore("ui", () => {
 
    const editingTask = ref<Task | null>(null);
    const editingCategory = ref<Category | null>(null);
+   const deleteCategoryDialog = ref(false);
+   const deletingCategory = ref<Category | null>(null);
 
    const taskDefaults = ref<TaskDefaults>({ ...EMPTY_TASK_DEFAULTS });
+   const categoryDefaults = ref<CategoryDefaults>({
+      ...EMPTY_CATEGORY_DEFAULTS,
+   });
    const defaultCategoryId = computed(() => taskDefaults.value.categoryId);
 
    const alarmTask = ref<Task | null>(null);
@@ -60,14 +75,33 @@ export const useUiStore = defineStore("ui", () => {
       taskDefaults.value = { ...EMPTY_TASK_DEFAULTS };
    }
 
-   function openCategory(category?: Category) {
+   function openCategory(
+      category?: Category,
+      defaults?: Partial<CategoryDefaults>,
+   ) {
       categoryDialog.value = true;
+
+      categoryDefaults.value = category
+         ? { ...EMPTY_CATEGORY_DEFAULTS }
+         : { ...EMPTY_CATEGORY_DEFAULTS, ...defaults };
+
       editingCategory.value = category ?? null;
    }
 
    function closeCategory() {
       categoryDialog.value = false;
       editingCategory.value = null;
+      categoryDefaults.value = { ...EMPTY_CATEGORY_DEFAULTS };
+   }
+
+   function openDeleteCategory(category: Category) {
+      deletingCategory.value = category;
+      deleteCategoryDialog.value = true;
+   }
+
+   function closeDeleteCategory() {
+      deleteCategoryDialog.value = false;
+      deletingCategory.value = null;
    }
 
    function openFilter() {
@@ -95,11 +129,14 @@ export const useUiStore = defineStore("ui", () => {
    return {
       taskDialog,
       categoryDialog,
+      deleteCategoryDialog,
       filterDialog,
 
       editingTask,
       editingCategory,
+      deletingCategory,
       taskDefaults,
+      categoryDefaults,
       defaultCategoryId,
       alarmTask,
       snackbar,
@@ -108,6 +145,8 @@ export const useUiStore = defineStore("ui", () => {
       closeTask,
       openCategory,
       closeCategory,
+      openDeleteCategory,
+      closeDeleteCategory,
       openFilter,
       closeFilter,
       showAlarm,

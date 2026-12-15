@@ -30,7 +30,10 @@
       </template>
 
       <template #append>
-         <v-menu v-if="showMenu && !item.is_protected" location="bottom end">
+         <v-menu
+            v-if="showMenu && item.id != null && !item.is_protected"
+            location="bottom end"
+         >
             <template #activator="{ props }">
                <v-btn
                   v-bind="props"
@@ -43,9 +46,18 @@
             </template>
 
             <v-list density="compact">
-               <v-list-item title="Mudar cor" prepend-icon="mdi-palette" />
-               <v-list-item title="Renomear" prepend-icon="mdi-pencil" />
-               <v-list-item title="Excluir" prepend-icon="mdi-delete" />
+               <v-list-item
+                  title="Editar"
+                  prepend-icon="mdi-pencil"
+                  class="hover:cursor-pointer"
+                  @click.stop="emit('edit', item)"
+               />
+               <v-list-item
+                  title="Excluir"
+                  prepend-icon="mdi-delete"
+                  class="hover:cursor-pointer"
+                  @click.stop="emit('delete', item)"
+               />
             </v-list>
          </v-menu>
       </template>
@@ -57,6 +69,11 @@ import { useRoute } from "vue-router";
 import type { LinkItem } from "@/types";
 
 defineProps<{ items: LinkItem[]; dimInactive?: boolean; showMenu?: boolean }>();
+
+const emit = defineEmits<{
+   edit: [item: LinkItem];
+   delete: [item: LinkItem];
+}>();
 
 const route = useRoute();
 
