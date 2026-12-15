@@ -8,13 +8,93 @@ describe("UI Store", () => {
       setActivePinia(createPinia());
    });
 
-   it("deve abrir o diálogo de tarefa para criação", () => {
+   it("deve abrir o diálogo de tarefa para criação e zerar os defaults", () => {
       const ui = useUiStore();
 
       ui.openTask();
 
       expect(ui.taskDialog).toBe(true);
       expect(ui.editingTask).toBeNull();
+      expect(ui.taskDefaults).toStrictEqual({
+         title: "",
+         date: null,
+         categoryId: null,
+         recurrenceType: "none",
+      });
+   });
+
+   it("deve aplicar a categoria padrão ao criar uma tarefa", () => {
+      const ui = useUiStore();
+
+      ui.openTask(undefined, { categoryId: 2 });
+
+      expect(ui.taskDefaults.categoryId).toStrictEqual(2);
+   });
+
+   it("deve aplicar a data padrão ao criar uma tarefa", () => {
+      const ui = useUiStore();
+
+      ui.openTask(undefined, { date: "2026-12-08" });
+
+      expect(ui.taskDefaults.date).toStrictEqual("2026-12-08");
+   });
+
+   it("deve aplicar a recorrência padrão ao criar uma tarefa", () => {
+      const ui = useUiStore();
+
+      ui.openTask(undefined, { recurrenceType: "daily" });
+
+      expect(ui.taskDefaults.recurrenceType).toStrictEqual("daily");
+   });
+
+   it("deve aplicar o título padrão ao criar uma tarefa", () => {
+      const ui = useUiStore();
+
+      ui.openTask(undefined, { title: "Revisar PR" });
+
+      expect(ui.taskDefaults.title).toStrictEqual("Revisar PR");
+   });
+
+   it("deve limpar os defaults ao editar uma tarefa", () => {
+      const ui = useUiStore();
+      const task = { id: 1 } as Task;
+
+      ui.openTask(undefined, {
+         title: "Tarefa antiga",
+         categoryId: 2,
+         date: "2026-12-08",
+         recurrenceType: "daily",
+      });
+      ui.openTask(task);
+
+      expect(ui.editingTask).toStrictEqual(task);
+      expect(ui.taskDefaults).toStrictEqual({
+         title: "",
+         date: null,
+         categoryId: null,
+         recurrenceType: "none",
+      });
+   });
+
+   it("deve limpar os defaults ao fechar o diálogo", () => {
+      const ui = useUiStore();
+
+      ui.openTask(undefined, {
+         title: "Tarefa antiga",
+         categoryId: 2,
+         date: "2026-12-08",
+         recurrenceType: "daily",
+      });
+      ui.closeTask();
+
+      expect(ui.taskDialog).toBe(false);
+      expect(ui.editingTask).toBeNull();
+      expect(ui.taskDefaults).toStrictEqual({
+         title: "",
+         date: null,
+         categoryId: null,
+         recurrenceType: "none",
+      });
    });
 
    it("deve abrir o diálogo de tarefa para edição", () => {

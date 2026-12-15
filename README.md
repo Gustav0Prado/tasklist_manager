@@ -6,7 +6,7 @@ Aplicativo web monousuário para acompanhar tarefas em formato de checklist, com
 
 - Checklist de tarefas organizadas por categorias (Trabalho, Estudo, Lazer etc.), com possibilidade de criar novas categorias
 - Visões de todas as tarefas, do dia, dos próximos dias, das recorrentes e agrupada por categoria
-- Botão flutuante (FAB) em todas as telas de tarefas, que cria uma nova tarefa já configurada com a data de hoje, a recorrência ou a categoria da tela atual
+- Botão flutuante (FAB) em todas as telas de tarefas, que cria uma nova tarefa já configurada com a data selecionada em Hoje, a recorrência diária em Recorrentes ou a categoria em `/categorias/:id`; nas demais telas, o diálogo abre sem configuração padrão
 - Data e horário opcionais em cada tarefa, escolhidos em um calendário de dias e em um dial de horário
 - Notificações do navegador e popup de alarme quando chega a hora da tarefa
 - Tarefas recorrentes por dia, por horário ou por ambos
