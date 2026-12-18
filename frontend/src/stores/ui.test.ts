@@ -159,6 +159,21 @@ describe("UI Store", () => {
       expect(ui.deletingCategory).toBeNull();
    });
 
+   it("deve abrir e fechar o diálogo de exclusão de tarefa", () => {
+      const ui = useUiStore();
+      const task = { id: 1 } as Task;
+
+      ui.openDeleteTask(task);
+
+      expect(ui.deleteTaskDialog).toBe(true);
+      expect(ui.deletingTask).toStrictEqual(task);
+
+      ui.closeDeleteTask();
+
+      expect(ui.deleteTaskDialog).toBe(false);
+      expect(ui.deletingTask).toBeNull();
+   });
+
    it("deve definir a tarefa do alarme", () => {
       const ui = useUiStore();
       const task = { id: 1 } as Task;
