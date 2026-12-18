@@ -5,6 +5,9 @@ import { createVuetify } from "vuetify";
 import * as components from "vuetify/components";
 import * as directives from "vuetify/directives";
 import { pt } from "vuetify/locale";
+import { loadPrimaryColor } from "@/utils/themeStorage";
+
+const storedPrimaryColor = loadPrimaryColor();
 
 export default createVuetify({
    components,
@@ -25,7 +28,7 @@ export default createVuetify({
                "surface-light": "#eef1f6",
                "surface-variant": "#e1e5ee",
                "on-surface-variant": "#1d2433",
-               primary: "#4b5bd6",
+               primary: storedPrimaryColor ?? "#4b5bd6",
                "primary-soft": "#e8eaff",
                secondary: "#6b7488",
                info: "#2196f3",
@@ -50,7 +53,7 @@ export default createVuetify({
                "surface-light": "#2a3148",
                "surface-variant": "#2a3148",
                "on-surface-variant": "#e8ebf4",
-               primary: "#8c98ff",
+               primary: storedPrimaryColor ?? "#8c98ff",
                "primary-soft": "#262c52",
                secondary: "#9aa3ba",
                info: "#2196f3",

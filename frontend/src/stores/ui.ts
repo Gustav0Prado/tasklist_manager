@@ -6,6 +6,8 @@ import {
    type RecurrenceType,
    type Task,
 } from "@/types";
+import { useTheme } from "vuetify";
+import { savePrimaryColor } from "@/utils/themeStorage";
 
 type TaskDefaults = {
    title: string;
@@ -142,7 +144,26 @@ export const useUiStore = defineStore("ui", () => {
       snackbar.show = false;
    }
 
+   const theme = useTheme();
+   function changePrimaryColor(color: string) {
+      for (const themeName of Object.keys(theme.themes.value)) {
+         if (theme.themes.value[themeName])
+            theme.themes.value[themeName].colors.primary = color;
+      }
+
+      savePrimaryColor(color);
+   }
+
+   const isDark = computed(() => theme.global.current.value.dark);
+   function toggleTheme(value: boolean | null) {
+      theme.change(value ? "dark" : "light");
+   }
+
    return {
+      changePrimaryColor,
+      toggleTheme,
+      isDark,
+
       taskDialog,
       categoryDialog,
       deleteTaskDialog,
