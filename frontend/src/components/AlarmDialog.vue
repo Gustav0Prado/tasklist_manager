@@ -38,13 +38,12 @@
             >
 
             <v-btn
-               v-if="isDev"
                variant="flat"
-               color="primary"
+               color="error"
                rounded="xl"
                size="x-large"
                @click="uiStore.closeAlarm()"
-               >Fechar</v-btn
+               >Ignorar</v-btn
             >
          </v-card-actions>
       </v-card>
@@ -55,8 +54,6 @@
 import { useUiStore } from "@/stores/ui";
 import { useTasksStore } from "@/stores/tasks";
 import { useAlarmsStore } from "@/stores/alarms";
-
-const isDev = import.meta.env.DEV;
 
 const uiStore = useUiStore();
 const tasksStore = useTasksStore();
