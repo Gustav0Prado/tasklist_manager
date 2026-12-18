@@ -1,19 +1,28 @@
 <template>
-   <v-container>
-      <v-switch
-         label="Tema escuro"
-         true-icon="mdi-check"
-         false-icon="mdi-close"
-         inset="material"
-         :model-value="isDark"
-         @update:model-value="toggleTheme"
-      />
+   <v-container class="flex flex-col gap-4 px-10 pt-5">
+      <v-label class="text-2xl text-white font-bold"> Configurações </v-label>
 
-      <div class="flex items-center gap-10">
-         <v-btn color="primary" @click="askNotificationPermission()">
-            Permitir notificações
+      <div class="flex items-center justify-between">
+         <div class="flex items-center">
+            <v-switch
+               label="Tema escuro"
+               true-icon="mdi-check"
+               false-icon="mdi-close"
+               inset="material"
+               :model-value="isDark"
+               @update:model-value="toggleTheme"
+               hide-details
+            />
+         </div>
+
+         <v-btn color="primary" @click="showThemePicker = true">
+            Mudar cor de destaque
          </v-btn>
+      </div>
 
+      <div class="border-t border-stone-400 mx-[20%]" />
+
+      <div class="flex items-center gap-10 justify-between">
          <v-alert
             :type="notificationStatus.type"
             :icon="notificationStatus.icon"
@@ -21,18 +30,70 @@
             :text="notificationStatus.text"
             variant="tonal"
             rounded="lg"
+            class="text-sm text-wrap [&_.v-alert-title]:text-sm [&_.v-alert-title]:font-bold [&_.v-alert__content]:text-xs"
          />
+
+         <v-btn color="primary" @click="askNotificationPermission()">
+            Permitir notificações
+         </v-btn>
       </div>
    </v-container>
+
+   <v-dialog :model-value="showThemePicker" persistent width="70%">
+      <v-card class="flex gap-5 p-5">
+         <v-card-title class="p-0 text-center">
+            Escolha uma cor para o novo destaque
+         </v-card-title>
+         <v-color-picker v-model="selectedColor" class="w-full" />
+
+         <v-card-actions>
+            <v-btn
+               variant="tonal"
+               color="error"
+               @click="showThemePicker = false"
+            >
+               Cancelar
+            </v-btn>
+
+            <v-btn
+               variant="tonal"
+               color="primary"
+               @click="
+                  showThemePicker = false;
+                  changePrimaryColor(selectedColor);
+               "
+            >
+               Aplicar
+            </v-btn>
+         </v-card-actions>
+      </v-card>
+   </v-dialog>
 </template>
 
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useTheme } from "vuetify";
+import { savePrimaryColor } from "@/utils/themeStorage";
 
 const theme = useTheme();
 
 const isDark = computed(() => theme.global.current.value.dark);
+
+function toggleTheme(value: boolean | null) {
+   theme.change(value ? "dark" : "light");
+}
+
+function changePrimaryColor(color: string) {
+   for (const themeName of Object.keys(theme.themes.value)) {
+      if (theme.themes.value[themeName])
+         theme.themes.value[themeName].colors.primary = color;
+   }
+
+   savePrimaryColor(color);
+}
+
+const showThemePicker = ref<boolean>(false);
+const selectedColor = ref<string>("#FF6F6F");
 
 const notificationPermission = ref<NotificationPermission | "unsupported">(
    typeof Notification === "undefined"
@@ -77,9 +138,5 @@ async function askNotificationPermission() {
    if (typeof Notification === "undefined") return;
 
    notificationPermission.value = await Notification.requestPermission();
-}
-
-function toggleTheme(value: boolean | null) {
-   theme.change(value ? "dark" : "light");
 }
 </script>
