@@ -9,8 +9,8 @@
                true-icon="mdi-check"
                false-icon="mdi-close"
                inset="material"
-               :model-value="uiStore.isDark"
-               @update:model-value="uiStore.toggleTheme"
+               :model-value="isDark"
+               @update:model-value="toggleTheme"
                hide-details
             />
          </div>
@@ -60,7 +60,7 @@
                color="primary"
                @click="
                   showThemePicker = false;
-                  uiStore.changePrimaryColor(selectedColor);
+                  changePrimaryColor(selectedColor);
                "
             >
                Aplicar
@@ -71,10 +71,26 @@
 </template>
 
 <script setup lang="ts">
-import { useUiStore } from "@/stores/ui";
 import { computed, ref } from "vue";
+import { useTheme } from "vuetify";
+import { savePrimaryColor } from "@/utils/themeStorage";
 
-const uiStore = useUiStore();
+const theme = useTheme();
+
+const isDark = computed(() => theme.global.current.value.dark);
+
+function toggleTheme(value: boolean | null) {
+   theme.change(value ? "dark" : "light");
+}
+
+function changePrimaryColor(color: string) {
+   for (const themeName of Object.keys(theme.themes.value)) {
+      if (theme.themes.value[themeName])
+         theme.themes.value[themeName].colors.primary = color;
+   }
+
+   savePrimaryColor(color);
+}
 
 const showThemePicker = ref<boolean>(false);
 const selectedColor = ref<string>("#FF6F6F");
