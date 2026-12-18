@@ -71,11 +71,24 @@
 
                   <v-divider vertical />
 
+                  <template v-if="isDev && item.time">
+                     <v-btn
+                        variant="flat"
+                        class="flex-1 bg-warning/20 text-warning hover:bg-warning/30"
+                        prepend-icon="mdi-bell-ring"
+                        @click.stop="uiStore.showAlarm(item)"
+                     >
+                        Simular disparo
+                     </v-btn>
+
+                     <v-divider vertical />
+                  </template>
+
                   <v-btn
                      variant="flat"
                      class="flex-1 bg-error/20 text-error hover:bg-error/30"
                      prepend-icon="mdi-trash-can"
-                     @click.stop="tasksStore.remove(item.id)"
+                     @click.stop="uiStore.openDeleteTask(item)"
                   >
                      Remover
                   </v-btn>
@@ -120,6 +133,7 @@ const props = withDefaults(
 );
 
 const cardExpanded = ref(false);
+const isDev = import.meta.env.DEV;
 
 // Formatação dos elementos do card
 const today = format(new Date(), "yyyy-MM-dd");

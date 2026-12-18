@@ -38,6 +38,8 @@ export const useUiStore = defineStore("ui", () => {
 
    const editingTask = ref<Task | null>(null);
    const editingCategory = ref<Category | null>(null);
+   const deleteTaskDialog = ref(false);
+   const deletingTask = ref<Task | null>(null);
    const deleteCategoryDialog = ref(false);
    const deletingCategory = ref<Category | null>(null);
 
@@ -94,6 +96,16 @@ export const useUiStore = defineStore("ui", () => {
       categoryDefaults.value = { ...EMPTY_CATEGORY_DEFAULTS };
    }
 
+   function openDeleteTask(task: Task) {
+      deletingTask.value = task;
+      deleteTaskDialog.value = true;
+   }
+
+   function closeDeleteTask() {
+      deleteTaskDialog.value = false;
+      deletingTask.value = null;
+   }
+
    function openDeleteCategory(category: Category) {
       deletingCategory.value = category;
       deleteCategoryDialog.value = true;
@@ -116,6 +128,10 @@ export const useUiStore = defineStore("ui", () => {
       alarmTask.value = task;
    }
 
+   function closeAlarm() {
+      alarmTask.value = null;
+   }
+
    function notify(text?: string, type?: NotificationType) {
       snackbar.text = text ?? "";
       snackbar.type = type ?? "success";
@@ -129,11 +145,13 @@ export const useUiStore = defineStore("ui", () => {
    return {
       taskDialog,
       categoryDialog,
+      deleteTaskDialog,
       deleteCategoryDialog,
       filterDialog,
 
       editingTask,
       editingCategory,
+      deletingTask,
       deletingCategory,
       taskDefaults,
       categoryDefaults,
@@ -145,11 +163,14 @@ export const useUiStore = defineStore("ui", () => {
       closeTask,
       openCategory,
       closeCategory,
+      openDeleteTask,
+      closeDeleteTask,
       openDeleteCategory,
       closeDeleteCategory,
       openFilter,
       closeFilter,
       showAlarm,
+      closeAlarm,
       notify,
       closeSnackbar,
    };

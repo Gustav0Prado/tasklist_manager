@@ -1,7 +1,7 @@
 <template>
    <TaskView
       title="Hoje"
-      :loading="loading"
+      :loading="showLoading"
       :hideDate="true"
       :taskList="taskList"
    />
@@ -9,15 +9,17 @@
 
 <script setup lang="ts">
 import { useTasksStore } from "@/stores/tasks";
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import TaskView from "@/components/TaskView.vue";
 import { type Task } from "@/types";
 
 const taskStore = useTasksStore();
 const taskList = computed<Task[]>(() => taskStore.tasks);
-const loading = computed<boolean>(() => taskStore.loading);
+const hasLoaded = ref(false);
+const showLoading = computed(() => taskStore.loading && !hasLoaded.value);
 
 onMounted(async () => {
    await taskStore.storeFetch();
+   hasLoaded.value = true;
 });
 </script>

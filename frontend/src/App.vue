@@ -35,6 +35,16 @@
          @update:model-value="onCategoryDialogUpdate"
       />
       <ConfirmDialog
+         :model-value="uiStore.deleteTaskDialog"
+         title="Excluir tarefa"
+         :message="deleteTaskMessage"
+         confirm-text="Excluir"
+         cancel-text="Cancelar"
+         confirm-color="error"
+         @update:model-value="onDeleteTaskDialogUpdate"
+         @confirm="confirmDeleteTask"
+      />
+      <ConfirmDialog
          :model-value="uiStore.deleteCategoryDialog"
          title="Excluir categoria"
          :message="deleteCategoryMessage"
@@ -87,6 +97,7 @@ import ErrorOverlay from "./components/ErrorOverlay.vue";
 import { useCategoriesStore } from "./stores/categories";
 import { useUiStore } from "./stores/ui";
 import { useTasksStore } from "./stores/tasks";
+import { useAlarms } from "./composable/useAlarms";
 
 const route = useRoute();
 const router = useRouter();
@@ -110,7 +121,7 @@ const snackbarConfig = {
    },
 };
 
-// const alarms = useAlarms();
+useAlarms();
 const uiStore = useUiStore();
 const categoriesStore = useCategoriesStore();
 const tasksStore = useTasksStore();
@@ -119,9 +130,18 @@ const showButtons = computed(
    () =>
       !uiStore.taskDialog &&
       !uiStore.categoryDialog &&
+      !uiStore.deleteTaskDialog &&
       !uiStore.deleteCategoryDialog &&
       !uiStore.filterDialog,
 );
+
+const deleteTaskMessage = computed(() => {
+   const task = uiStore.deletingTask;
+
+   return task
+      ? `Tem certeza de que deseja excluir a tarefa "${task.title}"?`
+      : "";
+});
 
 const deleteCategoryMessage = computed(() => {
    const category = uiStore.deletingCategory;
@@ -157,8 +177,20 @@ function onCategoryDialogUpdate(value: boolean) {
    if (!value) uiStore.closeCategory();
 }
 
+function onDeleteTaskDialogUpdate(value: boolean) {
+   if (!value) uiStore.closeDeleteTask();
+}
+
 function onDeleteCategoryDialogUpdate(value: boolean) {
    if (!value) uiStore.closeDeleteCategory();
+}
+
+async function confirmDeleteTask() {
+   const task = uiStore.deletingTask;
+   if (!task) return;
+
+   await tasksStore.remove(task.id);
+   uiStore.closeDeleteTask();
 }
 
 async function confirmDeleteCategory() {
