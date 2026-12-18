@@ -1,3 +1,4 @@
+import { apiError } from "@/api/http";
 import { tasksApi } from "@/api/tasks";
 import { useAlarmsStore } from "@/stores/alarms";
 import { useUiStore } from "@/stores/ui";
@@ -31,13 +32,19 @@ export function useAlarms() {
          return alarmsStore.claim(task, today, now);
       });
 
+      const notificationsAvailable = typeof Notification !== "undefined";
+
       for (const task of eligibleTasks) {
          uiStore.showAlarm(task);
 
-         if (Notification.permission === "granted") {
-            new Notification("Lembrete de tarefa", {
-               body: task.title,
-            });
+         if (notificationsAvailable && Notification.permission === "granted") {
+            try {
+               new Notification("Lembrete de tarefa", {
+                  body: task.title,
+               });
+            } catch (e) {
+               uiStore.notify(apiError(e), "error");
+            }
          }
       }
    }
