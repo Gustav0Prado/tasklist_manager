@@ -382,6 +382,151 @@ describe("Tasks Store", () => {
       expect(tasksStore.tasks).toEqual([]);
    });
 
+   describe("applyFilters", () => {
+      it("busca todas as tarefas e filtra por categoria e recorrência", async () => {
+         const matching = makeTask({
+            id: 10,
+            category_id: 1,
+            recurrence_type: "daily",
+         });
+         const wrongCategory = makeTask({
+            id: 11,
+            category_id: 2,
+            recurrence_type: "daily",
+         });
+         const wrongRecurrence = makeTask({
+            id: 12,
+            category_id: 1,
+            recurrence_type: "weekly",
+         });
+
+         vi.mocked(tasksApi.all).mockResolvedValue([
+            matching,
+            wrongCategory,
+            wrongRecurrence,
+         ]);
+
+         await tasksStore.applyFilters({
+            date: null,
+            categoryId: 1,
+            recurrenceType: "daily",
+         });
+
+         expect(tasksApi.all).toHaveBeenCalledOnce();
+         expect(tasksStore.tasks).toEqual([matching]);
+         expect(tasksStore.mode).toBe("filtered");
+         expect(tasksStore.filterActive).toBe(true);
+         expect(tasksStore.hasFailed).toBe(false);
+         expect(tasksStore.loading).toBe(false);
+      });
+
+      it("filtra sem categoria e sem repetição", async () => {
+         const matching = makeTask({
+            id: 13,
+            category_id: null,
+            recurrence_type: "none",
+         });
+         const categorized = makeTask({
+            id: 14,
+            category_id: 1,
+            recurrence_type: "none",
+         });
+
+         vi.mocked(tasksApi.all).mockResolvedValue([matching, categorized]);
+
+         await tasksStore.applyFilters({
+            date: null,
+            categoryId: "none",
+            recurrenceType: "none",
+         });
+
+         expect(tasksStore.tasks).toEqual([matching]);
+      });
+
+      it("busca pela data informada ao filtrar por dia", async () => {
+         await tasksStore.applyFilters({
+            date: "2026-12-19",
+            categoryId: "all",
+            recurrenceType: "all",
+         });
+
+         expect(tasksApi.index).toHaveBeenCalledWith("2026-12-19");
+         expect(tasksApi.all).not.toHaveBeenCalled();
+      });
+
+      it("reaplica os filtros no refresh e marca falha quando a busca falha", async () => {
+         await tasksStore.applyFilters({
+            date: "2026-12-19",
+            categoryId: "all",
+            recurrenceType: "all",
+         });
+         vi.mocked(tasksApi.index).mockClear();
+
+         await tasksStore.refresh();
+
+         expect(tasksApi.index).toHaveBeenCalledWith("2026-12-19");
+
+         vi.mocked(tasksApi.index).mockRejectedValue(new Error("falha"));
+
+         await tasksStore.refresh();
+
+         expect(tasksStore.tasks).toEqual([]);
+         expect(tasksStore.hasFailed).toBe(true);
+         expect(notifyMock).toHaveBeenCalledWith(expect.any(String), "error");
+      });
+   });
+
+   describe("resetFilters", () => {
+      it("restaura a lista original, o modo e limpa o estado de filtro", async () => {
+         const original = [
+            makeTask({ id: 1, category_id: null }),
+            makeTask({ id: 2, category_id: 1 }),
+         ];
+         vi.mocked(tasksApi.index).mockResolvedValue(original);
+         await tasksStore.storeFetch();
+
+         vi.mocked(tasksApi.all).mockResolvedValue(original);
+         await tasksStore.applyFilters({
+            date: null,
+            categoryId: "none",
+            recurrenceType: "all",
+         });
+
+         expect(tasksStore.tasks).toEqual([original[0]]);
+         expect(tasksStore.mode).toBe("filtered");
+
+         tasksStore.resetFilters();
+
+         expect(tasksStore.tasks).toEqual(original);
+         expect(tasksStore.mode).toBe("day");
+         expect(tasksStore.filterActive).toBe(false);
+         expect(tasksStore.tasks_no_filter).toEqual([]);
+      });
+
+      it("não restaura snapshot antigo ao resetar depois de trocar de modo", async () => {
+         const dayTasks = [makeTask({ id: 1 })];
+         const allTasks = [makeTask({ id: 2, title: "Outra" })];
+
+         vi.mocked(tasksApi.index).mockResolvedValue(dayTasks);
+         await tasksStore.storeFetch();
+
+         vi.mocked(tasksApi.all).mockResolvedValue(dayTasks);
+         await tasksStore.applyFilters({
+            date: null,
+            categoryId: "all",
+            recurrenceType: "all",
+         });
+
+         vi.mocked(tasksApi.all).mockResolvedValue(allTasks);
+         await tasksStore.storeFetchAll();
+
+         tasksStore.resetFilters();
+
+         expect(tasksStore.tasks).toEqual(allTasks);
+         expect(tasksStore.mode).toBe("all");
+      });
+   });
+
    it("inverte done de forma otimista e desfaz em caso de erro", async () => {
       const task = makeTask();
 

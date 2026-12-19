@@ -6,10 +6,14 @@
       show-adjacent-months
       color="primary"
       control-variant="modal"
+      :disabled="props.disabled"
    ></v-date-picker>
 </template>
 
 <script setup lang="ts">
+const props = defineProps<{
+   disabled?: boolean;
+}>();
 const taskDate = defineModel<Date | null>("taskDate", {
    default: null,
 });

@@ -49,6 +49,15 @@
          <v-card-actions>
             <v-btn
                variant="tonal"
+               color="secondary"
+               prepend-icon="mdi-restore"
+               @click="resetPrimaryColor"
+            >
+               Restaurar padrão
+            </v-btn>
+
+            <v-btn
+               variant="tonal"
                color="error"
                @click="showThemePicker = false"
             >
@@ -73,7 +82,11 @@
 <script setup lang="ts">
 import { computed, ref } from "vue";
 import { useTheme } from "vuetify";
-import { savePrimaryColor } from "@/utils/themeStorage";
+import {
+   clearPrimaryColor,
+   DEFAULT_PRIMARY_COLORS,
+   savePrimaryColor,
+} from "@/utils/themeStorage";
 
 const theme = useTheme();
 
@@ -90,6 +103,27 @@ function changePrimaryColor(color: string) {
    }
 
    savePrimaryColor(color);
+}
+
+function resetPrimaryColor() {
+   for (const themeName of Object.keys(theme.themes.value)) {
+      const themeDefinition = theme.themes.value[themeName];
+
+      if (!themeDefinition) continue;
+
+      themeDefinition.colors.primary =
+         themeName === "dark"
+            ? DEFAULT_PRIMARY_COLORS.dark
+            : DEFAULT_PRIMARY_COLORS.light;
+   }
+
+   clearPrimaryColor();
+
+   selectedColor.value = isDark.value
+      ? DEFAULT_PRIMARY_COLORS.dark
+      : DEFAULT_PRIMARY_COLORS.light;
+
+   showThemePicker.value = false;
 }
 
 const showThemePicker = ref<boolean>(false);
