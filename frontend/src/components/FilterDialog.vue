@@ -1,0 +1,151 @@
+<template>
+   <v-dialog
+      :model-value="uiStore.filterDialog === true"
+      width="70%"
+      @update:model-value="onDialogUpdate"
+   >
+      <v-card class="p-5">
+         <v-container class="flex flex-col gap-5">
+            <v-card-title class="px-0"> Filtros </v-card-title>
+
+            <!-- Filtragem por data -->
+            <div class="rounded-2xl border border-line py-3">
+               <v-label class="pl-5 text-md"> Quando </v-label>
+               <DatePickerField
+                  v-model:task-date="taskDate"
+                  class="w-full"
+                  :disabled="lockedDate !== null"
+               />
+            </div>
+
+            <ListPicker
+               v-model:selected="categoryId"
+               :list="categoriesList"
+               fieldTitle="Categoria"
+               :disabled="lockedCategoryId !== null"
+            />
+
+            <ListPicker
+               v-model:selected="recurrenceType"
+               :list="recurrenceList"
+               fieldTitle="Recorrência"
+            />
+         </v-container>
+
+         <v-card-actions>
+            <v-btn
+               variant="tonal"
+               color="error"
+               rounded="xl"
+               prependIcon="mdi-window-close"
+               @click="uiStore.closeFilter"
+            >
+               Cancelar
+            </v-btn>
+            <v-btn
+               variant="tonal"
+               color="info"
+               rounded="xl"
+               prependIcon="mdi-restore"
+               @click="reset"
+            >
+               Resetar filtros
+            </v-btn>
+            <v-btn
+               variant="tonal"
+               color="primary"
+               rounded="xl"
+               prependIcon="mdi-magnify"
+               @click="search"
+            >
+               Pesquisar
+            </v-btn>
+         </v-card-actions>
+      </v-card>
+   </v-dialog>
+</template>
+
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { format } from "date-fns";
+import { useUiStore } from "@/stores/ui";
+import { useTasksStore } from "@/stores/tasks";
+import type { CategoryFilter, RecurrenceFilter } from "@/stores/tasks";
+import { useCategoriesStore } from "@/stores/categories";
+import type { ListItem } from "@/types";
+import DatePickerField from "./DatePickerField.vue";
+import ListPicker from "./ListPicker.vue";
+import { useRoute } from "vue-router";
+
+const uiStore = useUiStore();
+const tasksStore = useTasksStore();
+const categoriesStore = useCategoriesStore();
+
+const taskDate = ref<Date | null>(null);
+const categoryId = ref<CategoryFilter>("all");
+const recurrenceType = ref<RecurrenceFilter>("all");
+
+const route = useRoute();
+const lockedDate = computed(() =>
+   route.name === "today" ? tasksStore.date : null,
+);
+const lockedCategoryId = computed(() =>
+   route.name === "category" ? Number(route.params.id) : null,
+);
+
+watch(
+   [lockedDate, lockedCategoryId],
+   () => {
+      if (lockedDate.value) {
+         taskDate.value = new Date(`${lockedDate.value}T00:00:00`);
+      }
+      if (lockedCategoryId.value !== null) {
+         categoryId.value = lockedCategoryId.value;
+      }
+   },
+   { immediate: true },
+);
+
+const categoriesList = computed<ListItem[]>(() => [
+   { id: "all", name: "Todas" },
+   { id: "none", name: "Sem categoria" },
+   ...categoriesStore.items.map((category) => ({
+      id: category.id,
+      name: category.name,
+   })),
+]);
+
+const recurrenceList: ListItem[] = [
+   { id: "all", name: "Todas" },
+   { id: "none", name: "Sem repetição" },
+   { id: "daily", name: "Todo dia" },
+   { id: "weekly", name: "Dia da semana" },
+   { id: "monthly", name: "Dia do mês" },
+];
+
+function onDialogUpdate(value: boolean) {
+   if (!value) uiStore.closeFilter();
+}
+
+function reset() {
+   taskDate.value = lockedDate.value
+      ? new Date(`${lockedDate.value}T00:00:00`)
+      : null;
+   categoryId.value = lockedCategoryId.value ?? "all";
+   recurrenceType.value = "all";
+
+   tasksStore.resetFilters();
+   uiStore.closeFilter();
+}
+
+function search() {
+   void tasksStore.applyFilters({
+      date:
+         lockedDate.value ??
+         (taskDate.value ? format(taskDate.value, "yyyy-MM-dd") : null),
+      categoryId: lockedCategoryId.value ?? categoryId.value,
+      recurrenceType: recurrenceType.value,
+   });
+   uiStore.closeFilter();
+}
+</script>

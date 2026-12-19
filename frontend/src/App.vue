@@ -30,6 +30,7 @@
 
       <!-- Diálogos globais -->
       <AlarmDialog />
+      <FilterDialog />
       <CategoryFormDialog
          :model-value="uiStore.categoryDialog"
          @update:model-value="onCategoryDialogUpdate"
@@ -98,6 +99,7 @@ import { useCategoriesStore } from "./stores/categories";
 import { useUiStore } from "./stores/ui";
 import { useTasksStore } from "./stores/tasks";
 import { useAlarms } from "./composable/useAlarms";
+import FilterDialog from "./components/FilterDialog.vue";
 
 const route = useRoute();
 const router = useRouter();

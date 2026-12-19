@@ -1,22 +1,24 @@
 <template>
-   <v-container class="py-0 -mt-2 pb-2">
-      <v-label class="text-sm pb-2"> Em quais dias da semana? </v-label>
-      <v-btn-toggle
-         v-model="recurrentDays"
-         multiple
-         class="flex flex-wrap gap-2"
-      >
-         <v-btn
-            v-for="day in days"
-            :key="day.id"
-            :value="day.id"
-            :text="day.name"
-            activeColor="primary"
-            baseColor="background"
-            class="rounded-3xl border border-line [&.v-btn--active]:[--v-activated-opacity:0] [&.v-btn--active]:[--v-selected-opacity:0]"
-         />
-      </v-btn-toggle>
-   </v-container>
+   <div class="rounded-2xl border border-line px-5 py-3">
+      <v-container class="pa-0">
+         <v-label class="text-sm pb-2"> Em quais dias da semana? </v-label>
+         <v-btn-toggle
+            v-model="recurrentDays"
+            multiple
+            class="flex flex-wrap gap-2"
+         >
+            <v-btn
+               v-for="day in days"
+               :key="day.id"
+               :value="day.id"
+               :text="day.name"
+               activeColor="primary"
+               baseColor="background"
+               class="rounded-3xl border border-line [&.v-btn--active]:[--v-activated-opacity:0] [&.v-btn--active]:[--v-selected-opacity:0]"
+            />
+         </v-btn-toggle>
+      </v-container>
+   </div>
 </template>
 
 <script setup lang="ts">

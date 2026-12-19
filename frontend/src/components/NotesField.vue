@@ -1,8 +1,10 @@
 <template>
-   <v-container class="pa-0 pb-2 -my-2">
-      <v-label> Notas </v-label>
-      <v-textarea v-model="note" autoGrow clearable counter />
-   </v-container>
+   <div class="rounded-2xl border border-line px-5 pt-3">
+      <v-container class="pa-0">
+         <v-label class="pb-1"> Notas </v-label>
+         <v-textarea v-model="note" autoGrow clearable counter />
+      </v-container>
+   </div>
 </template>
 
 <script setup lang="ts">

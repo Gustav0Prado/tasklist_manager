@@ -1,16 +1,18 @@
 <template>
-   <v-dialog v-model="showDialog" opacity="80%" width="70%">
+   <v-dialog v-model="showDialog" opacity="80%" width="85%">
       <v-card class="p-5 rounded-3xl">
+         <!-- Título do card -->
          <v-card-title v-if="uiStore.editingTask === null" class="pa-2">
             Nova tarefa
          </v-card-title>
+
          <v-card-title v-else class="pa-2"> Editar tarefa </v-card-title>
          <v-card-subtitle class="pa-2">
             Configuração da tela - Data: hoje · Categoria: nenhuma
          </v-card-subtitle>
 
          <!-- Elementos do card para selecionar tarefa -->
-         <div class="flex flex-col px-2">
+         <div class="flex flex-col gap-3 px-2">
             <TextPicker
                v-model:title="draft.title"
                placeholder="Ex.: Pagar a conta de luz"
@@ -24,22 +26,26 @@
                :list="categoriesList"
             />
 
-            <v-label class="pa-0 text-sm"> Quando </v-label>
-            <div class="flex items-start -mb-30">
-               <div class="shrink-0">
-                  <DatePickerField
-                     v-model:taskDate="taskDate"
-                     class="scale-[0.85] origin-top-left -ml-2 -mr-9"
-                  />
-               </div>
+            <div class="rounded-2xl border border-line px-5 py-3">
+               <v-label class="pa-0 pb-1 text-sm"> Quando </v-label>
+               <div
+                  class="flex flex-col sm:flex-row items-stretch justify-center gap-3"
+               >
+                  <div class="min-w-0 flex-1">
+                     <DatePickerField
+                        v-model:taskDate="taskDate"
+                        class="w-full min-w-0"
+                     />
+                  </div>
 
-               <div class="mx-2 min-h-80 w-px shrink-0 bg-line"></div>
+                  <div class="w-px shrink-0 bg-line"></div>
 
-               <div class="shrink-0">
-                  <TimePickerField
-                     v-model="draft.time"
-                     class="scale-[0.75] origin-top-left"
-                  />
+                  <div class="min-w-0 flex-1">
+                     <TimePickerField
+                        v-model="draft.time"
+                        class="w-full min-w-0"
+                     />
+                  </div>
                </div>
             </div>
 
@@ -48,15 +54,15 @@
                fieldTitle="Repetir"
                :list="recurrenceList"
             />
+
+            <DayPicker
+               v-if="draft.recurrence_type === 'weekly'"
+               v-model:recurrentDays="draft.recurrence_days"
+            />
          </div>
 
-         <DayPicker
-            v-if="draft.recurrence_type === 'weekly'"
-            v-model:recurrentDays="draft.recurrence_days"
-         />
-
          <!-- Botões do card -->
-         <v-card-actions>
+         <v-card-actions class="pt-5">
             <v-btn
                @click="uiStore.closeTask()"
                variant="outlined"
