@@ -1,8 +1,10 @@
 <template>
-   <v-container class="flex flex-col gap-4 px-10 pt-5">
-      <v-label class="text-2xl text-white font-bold"> Configurações </v-label>
+   <v-container
+      class="flex flex-col gap-4 px-4 sm:px-10 pt-5 max-w-3xl mx-auto"
+   >
+      <h1 class="hidden md:block text-2xl text-ink font-bold">Configurações</h1>
 
-      <div class="flex items-center justify-between">
+      <div class="flex flex-col sm:flex-row gap-5 items-center justify-between">
          <div class="flex items-center">
             <v-switch
                label="Tema escuro"
@@ -22,7 +24,7 @@
 
       <div class="border-t border-stone-400 mx-[20%]" />
 
-      <div class="flex items-center gap-10 justify-between">
+      <div class="flex flex-col sm:flex-row items-center gap-5 justify-between">
          <v-alert
             :type="notificationStatus.type"
             :icon="notificationStatus.icon"
@@ -30,7 +32,7 @@
             :text="notificationStatus.text"
             variant="tonal"
             rounded="lg"
-            class="text-sm text-wrap [&_.v-alert-title]:text-sm [&_.v-alert-title]:font-bold [&_.v-alert__content]:text-xs"
+            class="text-sm text-wrap [&_.v-alert-title]:text-sm [&_.v-alert-title]:font-bold"
          />
 
          <v-btn color="primary" @click="askNotificationPermission()">
@@ -39,14 +41,23 @@
       </div>
    </v-container>
 
-   <v-dialog :model-value="showThemePicker" persistent width="70%">
-      <v-card class="flex gap-5 p-5">
-         <v-card-title class="p-0 text-center">
+   <v-dialog
+      :model-value="showThemePicker"
+      persistent
+      width="90%"
+      max-width="480"
+      scrollable
+   >
+      <v-card class="p-5">
+         <v-card-title class="p-0 text-center whitespace-normal">
             Escolha uma cor para o novo destaque
          </v-card-title>
-         <v-color-picker v-model="selectedColor" class="w-full" />
 
-         <v-card-actions>
+         <v-card-text class="pa-0 pt-4">
+            <v-color-picker v-model="selectedColor" class="w-full" />
+         </v-card-text>
+
+         <v-card-actions class="flex flex-wrap pt-4">
             <v-btn
                variant="tonal"
                color="secondary"

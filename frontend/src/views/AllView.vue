@@ -1,5 +1,10 @@
 <template>
-   <TaskView title="Todas" :loading="loading" :taskList="taskList" />
+   <TaskView
+      title="Todas"
+      :loading="loading"
+      :taskList="taskList"
+      empty-message="Nenhuma tarefa cadastrada. Use o botão + para adicionar."
+   />
 </template>
 
 <script setup lang="ts">

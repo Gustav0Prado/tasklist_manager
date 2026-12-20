@@ -4,6 +4,7 @@
       :loading="loading"
       :taskList="taskList"
       hideCheck
+      empty-message="Nenhuma tarefa recorrente. Use o botão + para adicionar."
    />
 </template>
 

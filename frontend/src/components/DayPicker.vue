@@ -14,7 +14,7 @@
                :text="day.name"
                activeColor="primary"
                baseColor="background"
-               class="rounded-3xl border border-line [&.v-btn--active]:[--v-activated-opacity:0] [&.v-btn--active]:[--v-selected-opacity:0]"
+               class="h-10! rounded-3xl border border-line [&.v-btn--active]:[--v-activated-opacity:0] [&.v-btn--active]:[--v-selected-opacity:0]"
             />
          </v-btn-toggle>
       </v-container>

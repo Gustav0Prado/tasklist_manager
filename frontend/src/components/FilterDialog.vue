@@ -1,38 +1,42 @@
 <template>
    <v-dialog
       :model-value="uiStore.filterDialog === true"
-      width="70%"
+      width="90%"
+      max-width="480"
+      scrollable
       @update:model-value="onDialogUpdate"
    >
-      <v-card class="p-5">
-         <v-container class="flex flex-col gap-5">
-            <v-card-title class="px-0"> Filtros </v-card-title>
+      <v-card class="p-4">
+         <v-card-title class="px-0"> Filtros </v-card-title>
 
-            <!-- Filtragem por data -->
-            <div class="rounded-2xl border border-line py-3">
-               <v-label class="pl-5 text-md"> Quando </v-label>
-               <DatePickerField
-                  v-model:task-date="taskDate"
-                  class="w-full"
-                  :disabled="lockedDate !== null"
+         <v-card-text class="pa-0">
+            <v-container class="flex flex-col gap-3 pa-0">
+               <!-- Filtragem por data -->
+               <div class="rounded-2xl border border-line py-3">
+                  <v-label class="pl-5 text-md"> Quando </v-label>
+                  <DatePickerField
+                     v-model:task-date="taskDate"
+                     class="w-full"
+                     :disabled="lockedDate !== null"
+                  />
+               </div>
+
+               <ListPicker
+                  v-model:selected="categoryId"
+                  :list="categoriesList"
+                  fieldTitle="Categoria"
+                  :disabled="lockedCategoryId !== null"
                />
-            </div>
 
-            <ListPicker
-               v-model:selected="categoryId"
-               :list="categoriesList"
-               fieldTitle="Categoria"
-               :disabled="lockedCategoryId !== null"
-            />
+               <ListPicker
+                  v-model:selected="recurrenceType"
+                  :list="recurrenceList"
+                  fieldTitle="Recorrência"
+               />
+            </v-container>
+         </v-card-text>
 
-            <ListPicker
-               v-model:selected="recurrenceType"
-               :list="recurrenceList"
-               fieldTitle="Recorrência"
-            />
-         </v-container>
-
-         <v-card-actions>
+         <v-card-actions class="flex flex-wrap pt-4">
             <v-btn
                variant="tonal"
                color="error"

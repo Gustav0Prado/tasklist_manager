@@ -1,5 +1,5 @@
 <template>
-   <v-container class="flex flex-col gap-2">
+   <div class="flex flex-col gap-2 pb-24">
       <div
          v-for="(tasks, group) in groupedTasks"
          :key="group"
@@ -15,11 +15,10 @@
          />
       </div>
 
-      <v-container class="text-center px-30 pt-10"
-         >Nenhuma tarefa para mais tarde. Use o botão + para
-         adicionar.</v-container
-      >
-   </v-container>
+      <div v-if="items.length === 0" class="text-center pt-10 px-4">
+         {{ emptyMessage }}
+      </div>
+   </div>
 </template>
 
 <script setup lang="ts">
@@ -35,11 +34,13 @@ const props = withDefaults(
       hideDate?: boolean;
       hideCheck?: boolean;
       groupBy?: groupOption;
+      emptyMessage?: string;
    }>(),
    {
       hideDate: false,
       hideCheck: false,
       groupBy: "none",
+      emptyMessage: "Nenhuma tarefa por aqui. Use o botão + para adicionar.",
    },
 );
 

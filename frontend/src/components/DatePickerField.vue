@@ -7,6 +7,7 @@
       color="primary"
       control-variant="modal"
       :disabled="props.disabled"
+      class="zoom-80 md:zoom-100"
    ></v-date-picker>
 </template>
 

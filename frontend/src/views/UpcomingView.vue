@@ -4,6 +4,7 @@
       :loading="loading"
       :taskList="taskList"
       groupBy="occurrence_date"
+      empty-message="Nenhuma tarefa para mais tarde. Use o botão + para adicionar."
    />
 </template>
 

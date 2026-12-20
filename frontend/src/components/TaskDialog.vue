@@ -1,5 +1,11 @@
 <template>
-   <v-dialog v-model="showDialog" opacity="80%" width="85%">
+   <v-dialog
+      v-model="showDialog"
+      opacity="80%"
+      width="90%"
+      max-width="720"
+      scrollable
+   >
       <v-card class="p-5 rounded-3xl">
          <!-- Título do card -->
          <v-card-title v-if="uiStore.editingTask === null" class="pa-2">
@@ -7,59 +13,63 @@
          </v-card-title>
 
          <v-card-title v-else class="pa-2"> Editar tarefa </v-card-title>
-         <v-card-subtitle class="pa-2">
-            Configuração da tela - Data: hoje · Categoria: nenhuma
+         <v-card-subtitle v-if="defaultsLabel" class="pa-2 text-wrap">
+            {{ defaultsLabel }}
          </v-card-subtitle>
 
          <!-- Elementos do card para selecionar tarefa -->
-         <div class="flex flex-col gap-3 px-2">
-            <TextPicker
-               v-model:title="draft.title"
-               placeholder="Ex.: Pagar a conta de luz"
-            />
+         <v-card-text class="pa-0">
+            <div class="flex flex-col gap-3 px-2">
+               <TextPicker
+                  v-model:title="draft.title"
+                  placeholder="Ex.: Pagar a conta de luz"
+               />
 
-            <NotesField v-model="draft.notes" />
+               <NotesField v-model="draft.notes" />
 
-            <ListPicker
-               v-model:selected="categoryId"
-               fieldTitle="Categoria"
-               :list="categoriesList"
-            />
+               <ListPicker
+                  v-model:selected="categoryId"
+                  fieldTitle="Categoria"
+                  :list="categoriesList"
+               />
 
-            <div class="rounded-2xl border border-line px-5 py-3">
-               <v-label class="pa-0 pb-1 text-sm"> Quando </v-label>
-               <div
-                  class="flex flex-col sm:flex-row items-stretch justify-center gap-3"
-               >
-                  <div class="min-w-0 flex-1">
-                     <DatePickerField
-                        v-model:taskDate="taskDate"
-                        class="w-full min-w-0"
-                     />
-                  </div>
+               <div class="rounded-2xl border border-line px-5 py-3">
+                  <v-label class="pa-0 pb-1 text-sm"> Quando </v-label>
+                  <div
+                     class="flex flex-col sm:flex-row items-stretch justify-center gap-3"
+                  >
+                     <div class="min-w-0 flex-1">
+                        <DatePickerField
+                           v-model:taskDate="taskDate"
+                           class="w-full min-w-0"
+                        />
+                     </div>
 
-                  <div class="w-px shrink-0 bg-line"></div>
+                     <div
+                        class="h-px w-full shrink-0 bg-line sm:h-auto sm:w-px sm:self-stretch"
+                     ></div>
 
-                  <div class="min-w-0 flex-1">
-                     <TimePickerField
-                        v-model="draft.time"
-                        class="w-full min-w-0"
-                     />
+                     <div class="min-w-0 flex-1">
+                        <TimePickerField
+                           v-model="draft.time"
+                           class="w-full min-w-0"
+                        />
+                     </div>
                   </div>
                </div>
+
+               <ListPicker
+                  v-model:selected="draft.recurrence_type"
+                  fieldTitle="Repetir"
+                  :list="recurrenceList"
+               />
+
+               <DayPicker
+                  v-if="draft.recurrence_type === 'weekly'"
+                  v-model:recurrentDays="draft.recurrence_days"
+               />
             </div>
-
-            <ListPicker
-               v-model:selected="draft.recurrence_type"
-               fieldTitle="Repetir"
-               :list="recurrenceList"
-            />
-
-            <DayPicker
-               v-if="draft.recurrence_type === 'weekly'"
-               v-model:recurrentDays="draft.recurrence_days"
-            />
-         </div>
+         </v-card-text>
 
          <!-- Botões do card -->
          <v-card-actions class="pt-5">
@@ -87,6 +97,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import { format, isToday } from "date-fns";
 import DatePickerField from "./DatePickerField.vue";
 import ListPicker from "./ListPicker.vue";
 import TextPicker from "./TextPicker.vue";
@@ -141,6 +152,36 @@ const recurrenceList: ListItem[] = [
       name: "Dia do mês",
    },
 ];
+
+const defaultsLabel = computed(() => {
+   if (uiStore.editingTask) return "";
+
+   const defaults = uiStore.taskDefaults;
+   const parts: string[] = [];
+
+   if (defaults.date) {
+      const date = new Date(`${defaults.date}T00:00:00`);
+      parts.push(`Data: ${isToday(date) ? "hoje" : format(date, "dd/MM")}`);
+   }
+
+   if (defaults.categoryId !== null) {
+      const category = categoriesStore.items.find(
+         (item) => item.id === defaults.categoryId,
+      );
+
+      if (category) parts.push(`Categoria: ${category.name}`);
+   }
+
+   if (defaults.recurrenceType !== "none") {
+      const recurrence = recurrenceList.find(
+         (item) => item.id === defaults.recurrenceType,
+      );
+
+      if (recurrence) parts.push(`Recorrência: ${recurrence.name}`);
+   }
+
+   return parts.length ? `Configuração da tela · ${parts.join(" · ")}` : "";
+});
 
 const categoryId = computed<number | null>({
    get: () => draft.value.category_id,
