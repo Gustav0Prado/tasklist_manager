@@ -3,18 +3,16 @@ set -e
 
 cd /var/www/html
 
-# Instala dependências PHP, caso necessário
+# Instala dependências, caso necessário
 if [ ! -f vendor/autoload.php ]; then
-    composer install --no-interaction
+    composer install --no-dev --no-interaction --optimize-autoloader
 fi
 
-# Gera APP_KEY se ainda não existir
-if [ -z "$APP_KEY" ]; then
-    php artisan key:generate --force
-fi
+# Executa migrations pendentes
+php artisan migrate --force
 
-# Executa migrations
-php artisan migrate:fresh --force --seed
+# Limpa caches antigos
+php artisan optimize:clear
 
-# Executa o comando principal do container
+# Inicia o servidor
 exec "$@"
