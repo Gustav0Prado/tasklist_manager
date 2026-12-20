@@ -12,10 +12,17 @@
          variant="elevated"
          color="primary"
          rounded="lg"
-         :icon="compactRail ? 'mdi-forwardburger' : 'mdi-backburger'"
+         :icon="
+            mobile
+               ? 'mdi-close'
+               : compactRail
+                 ? 'mdi-forwardburger'
+                 : 'mdi-backburger'
+         "
          :ripple="false"
          class="w-10! h-10!"
          size="small"
+         :aria-label="mobile ? 'Fechar menu' : 'Alternar menu lateral'"
          @click="emit('toggle', $event)"
       />
    </v-sheet>
@@ -32,7 +39,7 @@ import type { LinkItem } from "@/types";
 import LinksText from "@/components/LinksText.vue";
 import LinksIcon from "@/components/LinksIcon.vue";
 
-defineProps<{ compactRail: boolean }>();
+defineProps<{ compactRail: boolean; mobile?: boolean }>();
 
 const emit = defineEmits<{ toggle: [event: MouseEvent] }>();
 

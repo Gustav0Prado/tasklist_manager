@@ -4,6 +4,7 @@
       :loading="loading"
       :taskList="taskList"
       groupBy="category"
+      empty-message="Nenhuma tarefa cadastrada. Use o botão + para adicionar."
    />
 </template>
 

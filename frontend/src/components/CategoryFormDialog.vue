@@ -1,30 +1,38 @@
 <template>
-   <v-dialog v-model="showDialog" opacity="80%" width="70%">
+   <v-dialog
+      v-model="showDialog"
+      opacity="80%"
+      width="90%"
+      max-width="480"
+      scrollable
+   >
       <v-card class="p-5 rounded-3xl">
          <v-card-title v-if="uiStore.editingCategory === null" class="pa-2">
             Nova categoria
          </v-card-title>
          <v-card-title v-else class="pa-2"> Editar categoria </v-card-title>
 
-         <div class="flex flex-col px-2 pb-2">
-            <TextPicker
-               v-model:title="draft.name"
-               placeholder="Ex.: Esportes, Arte, Social, etc"
-            />
-
-            <div>
-               <v-label class="text-sm pb-1">Cor</v-label>
-
-               <v-color-picker
-                  v-model="draft.color"
-                  hide-inputs
-                  class="w-full"
+         <v-card-text class="pa-0">
+            <div class="flex flex-col gap-2 px-2 pb-2">
+               <TextPicker
+                  v-model:title="draft.name"
+                  placeholder="Ex.: Esportes, Arte, Social, etc"
                />
+
+               <div>
+                  <v-label class="text-sm pb-1">Cor</v-label>
+
+                  <v-color-picker
+                     v-model="draft.color"
+                     hide-inputs
+                     class="w-full"
+                  />
+               </div>
             </div>
-         </div>
+         </v-card-text>
 
          <!-- Botões do card -->
-         <v-card-actions>
+         <v-card-actions class="flex flex-wrap pt-4">
             <v-btn
                @click="uiStore.closeCategory()"
                variant="outlined"

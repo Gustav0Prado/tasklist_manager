@@ -1,12 +1,12 @@
 <template>
-   <v-dialog v-model="showDialog" opacity="80%" width="70%">
+   <v-dialog v-model="showDialog" opacity="80%" width="90%" max-width="480">
       <v-card class="p-5 rounded-3xl">
          <v-card-title class="pa-2">{{ title }}</v-card-title>
          <v-card-subtitle class="pa-2 whitespace-normal">{{
             message
          }}</v-card-subtitle>
 
-         <v-card-actions>
+         <v-card-actions class="flex flex-wrap pt-4">
             <v-btn
                @click="showDialog = false"
                variant="outlined"

@@ -20,8 +20,8 @@
          </template>
 
          <template #title>
-            <div class="flex flex-row items-center gap-2">
-               <span :class="{ 'line-through': item.done }">
+            <div class="flex flex-wrap items-center gap-2 whitespace-normal">
+               <span class="break-words" :class="{ 'line-through': item.done }">
                   {{ item.title }}
                </span>
                <v-chip
@@ -78,7 +78,7 @@
                         prepend-icon="mdi-bell-ring"
                         @click.stop="uiStore.showAlarm(item)"
                      >
-                        Simular disparo
+                        Disparar
                      </v-btn>
 
                      <v-divider vertical />
@@ -98,7 +98,7 @@
 
          <!-- Seta -->
          <div
-            class="flex justify-center items-center cursor-pointer border-t"
+            class="flex justify-center items-center cursor-pointer border-t py-2"
             @click.stop="cardExpanded = !cardExpanded"
          >
             <v-icon>

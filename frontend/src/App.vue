@@ -1,7 +1,42 @@
 <template>
    <v-app>
-      <!-- App Bar -->
-      <AppSidebar />
+      <!-- App Bar (mobile) -->
+      <v-app-bar
+         v-if="mobile"
+         flat
+         color="surface"
+         density="comfortable"
+         class="border-b border-line"
+      >
+         <v-app-bar-nav-icon
+            :aria-label="drawer ? 'Fechar menu' : 'Abrir menu'"
+            @click="drawer = !drawer"
+         />
+
+         <v-app-bar-title class="text-base font-semibold">
+            {{ pageTitle }}
+         </v-app-bar-title>
+
+         <template #append>
+            <v-btn
+               v-if="
+                  route.path != '/configuracoes' &&
+                  !tasksStore.hasFailed &&
+                  showButtons
+               "
+               icon="mdi-magnify"
+               variant="text"
+               aria-label="Filtrar tarefas"
+               @click="
+                  drawer = false;
+                  uiStore.openFilter();
+               "
+            />
+         </template>
+      </v-app-bar>
+
+      <!-- Sidebar -->
+      <AppSidebar v-model="drawer" />
 
       <!-- Rotas -->
       <v-main>
@@ -14,18 +49,21 @@
       <!-- Botões FAB -->
       <AppFAB
          v-if="route.path != '/configuracoes' && showButtons"
+         label="Nova tarefa"
          @click="openTask()"
       />
 
       <AppFAB
          v-if="
+            !mobile &&
             route.path != '/configuracoes' &&
             !tasksStore.hasFailed &&
             showButtons
          "
          @click="uiStore.openFilter()"
          icon="mdi-magnify"
-         :pos="20"
+         label="Filtrar tarefas"
+         :pos="22"
       />
 
       <!-- Diálogos globais -->
@@ -85,8 +123,9 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted } from "vue";
+import { computed, onMounted, ref } from "vue";
 import { useRoute, useRouter } from "vue-router";
+import { useDisplay } from "vuetify";
 import AlarmDialog from "./components/AlarmDialog.vue";
 import AppFAB from "./components/AppFAB.vue";
 import AppSidebar from "./components/AppSidebar.vue";
@@ -103,6 +142,8 @@ import FilterDialog from "./components/FilterDialog.vue";
 
 const route = useRoute();
 const router = useRouter();
+const { mobile } = useDisplay({ mobileBreakpoint: "md" });
+const drawer = ref(!mobile.value);
 
 const snackbarConfig = {
    success: {
@@ -127,6 +168,27 @@ useAlarms();
 const uiStore = useUiStore();
 const categoriesStore = useCategoriesStore();
 const tasksStore = useTasksStore();
+
+const routeTitles: Record<string, string> = {
+   all: "Todas",
+   today: "Hoje",
+   upcoming: "Próximas",
+   recurring: "Recorrentes",
+   categorias: "Categorias",
+   settings: "Configurações",
+};
+
+const pageTitle = computed(() => {
+   if (route.name === "category") {
+      const category = categoriesStore.items.find(
+         (item) => item.id === Number(route.params.id),
+      );
+
+      return category?.name ?? "Categoria";
+   }
+
+   return routeTitles[String(route.name)] ?? "Minhas tarefas";
+});
 
 const showButtons = computed(
    () =>

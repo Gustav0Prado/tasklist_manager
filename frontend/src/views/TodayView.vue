@@ -4,6 +4,7 @@
       :loading="showLoading"
       :hideDate="true"
       :taskList="taskList"
+      empty-message="Nenhuma tarefa para hoje. Use o botão + para adicionar."
    />
 </template>
 

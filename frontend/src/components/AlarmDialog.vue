@@ -2,7 +2,8 @@
    <v-dialog
       :model-value="uiStore.alarmTask !== null"
       persistent
-      width="70%"
+      width="90%"
+      max-width="480"
       @update:model-value="onDialogUpdate"
       @after-enter="playAlarm"
       @after-leave="stopAlarm"
@@ -14,16 +15,16 @@
          <v-card-title class="text-[16px]">Hora da tarefa</v-card-title>
 
          <span class="font-bold text-5xl"> {{ uiStore.alarmTask.time }} </span>
-         <span class="pt-2 font-bold text-lg">
+         <span class="pt-2 font-bold text-lg text-center">
             {{ uiStore.alarmTask.title }}
          </span>
 
-         <v-card-actions>
+         <v-card-actions class="flex flex-wrap justify-center gap-2 pt-4">
             <v-btn
                variant="outlined"
                :style="{ borderColor: 'rgb(var(--v-theme-line))' }"
                rounded="xl"
-               size="x-large"
+               size="large"
                @click="snoozeCurrentAlarm"
             >
                Adiar 10 min
@@ -32,7 +33,7 @@
                variant="flat"
                color="primary"
                rounded="xl"
-               size="x-large"
+               size="large"
                @click="finishTask()"
                >Concluir</v-btn
             >
@@ -41,7 +42,7 @@
                variant="flat"
                color="error"
                rounded="xl"
-               size="x-large"
+               size="large"
                @click="uiStore.closeAlarm()"
                >Ignorar</v-btn
             >

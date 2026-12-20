@@ -4,7 +4,6 @@ import { useCategoriesStore } from "./categories";
 import { categoriesApi } from "@/api/categories";
 import type { Category, CategoryPayload } from "@/types";
 import type { AxiosResponse } from "axios";
-import { experimental_createRouter } from "vue-router/experimental";
 
 vi.mock("@/api/categories", () => ({
    categoriesApi: {
