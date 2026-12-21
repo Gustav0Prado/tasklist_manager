@@ -1,8 +1,7 @@
 <?php
 
 return [
-
-    /*
+   /*
     |--------------------------------------------------------------------------
     | Cross-Origin Resource Sharing (CORS) Configuration
     |--------------------------------------------------------------------------
@@ -15,19 +14,21 @@ return [
     |
     */
 
-    'allowed_methods' => ['*'],
+   "allowed_methods" => ["*"],
 
-    'paths' => ['api/*'],
-    'allowed_origins' => ['http://localhost:5173'],
+   "paths" => ["api/*"],
+   "allowed_origins" => [
+      "http://localhost:5173",
+      "https://tasklist-manager-dusky.vercel.app/",
+   ],
 
-    'allowed_origins_patterns' => [],
+   "allowed_origins_patterns" => [],
 
-    'allowed_headers' => ['*'],
+   "allowed_headers" => ["*"],
 
-    'exposed_headers' => [],
+   "exposed_headers" => [],
 
-    'max_age' => 0,
+   "max_age" => 0,
 
-    'supports_credentials' => false,
-
+   "supports_credentials" => false,
 ];
