@@ -26,9 +26,9 @@ return [
 
    "allowed_headers" => ["*"],
 
-   "exposed_headers" => [],
+   "exposed_headers" => ["X-Guest-Id"],
 
    "max_age" => 0,
 
-   "supports_credentials" => false,
+   "supports_credentials" => true,
 ];

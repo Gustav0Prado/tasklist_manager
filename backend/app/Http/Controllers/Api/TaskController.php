@@ -12,6 +12,7 @@ use App\Http\Requests\UpdateTaskRequest;
 use App\Http\Requests\IndexTaskRequest;
 use App\Models\TaskCompletion;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Carbon\CarbonPeriod;
 
@@ -20,9 +21,11 @@ class TaskController extends Controller
    /**
     * Returns all tasks with no filters
     */
-   public function all(): JsonResponse
+   public function all(Request $request): JsonResponse
    {
-      $tasks = Task::with("category")
+      $tasks = $request->user()
+         ->tasks()
+         ->with("category")
          ->orderByRaw("date is NULL")
          ->orderBy("date")
          ->orderBy("time")
@@ -37,9 +40,11 @@ class TaskController extends Controller
    /**
     * Return all tasks from a category
     */
-   public function byCategory(Category $category): JsonResponse
+   public function byCategory(Request $request, Category $category): JsonResponse
    {
-      $tasks = Task::with("category")
+      $tasks = $request->user()
+         ->tasks()
+         ->with("category")
          ->where("category_id", $category->id)
          ->orderByRaw("date is NULL")
          ->orderBy("date")
@@ -60,7 +65,9 @@ class TaskController extends Controller
       $date = $request->date ?? Carbon::today()->toDateString();
       $categoryId = $request->category_id;
 
-      $tasks = Task::with("category")
+      $tasks = $request->user()
+         ->tasks()
+         ->with("category")
          ->where(
             fn($query) => $query
                ->whereNull("date")
@@ -102,7 +109,7 @@ class TaskController extends Controller
     */
    public function store(StoreTaskRequest $request): JsonResponse
    {
-      $task = Task::create($request->validated());
+      $task = $request->user()->tasks()->create($request->validated());
 
       return response()->json(
          [
@@ -146,7 +153,7 @@ class TaskController extends Controller
       return response()->json(null, JsonResponse::HTTP_NO_CONTENT);
    }
 
-   public function upcoming(): JsonResponse
+   public function upcoming(Request $request): JsonResponse
    {
       $start = Carbon::today();
       $end = Carbon::today()->addDays(6);
@@ -154,7 +161,9 @@ class TaskController extends Controller
       $period = CarbonPeriod::create($start, $end);
 
       // `none` sem data pertence só a "Hoje"; não entra em "Próximas".
-      $allTasks = Task::with("category")
+      $allTasks = $request->user()
+         ->tasks()
+         ->with("category")
          ->where(
             fn($query) => $query
                ->whereNotNull("date")
@@ -199,9 +208,11 @@ class TaskController extends Controller
       return response()->json($occurrences->values());
    }
 
-   public function recurring(): JsonResponse
+   public function recurring(Request $request): JsonResponse
    {
-      $tasks = Task::with("category")
+      $tasks = $request->user()
+         ->tasks()
+         ->with("category")
          ->where("recurrence_type", "<>", "none")
          ->get()
          ->map(fn(Task $task) => new TaskResource($task))

@@ -26,7 +26,14 @@ class UpdateTaskRequest extends FormRequest
         return [
             'title'             => ['sometimes', 'required', 'string', 'max:120'],
             'notes'             => ['sometimes', 'nullable', 'string'],
-            'category_id'       => ['sometimes', 'nullable', 'exists:categories,id'],
+            'category_id'       => [
+                'sometimes',
+                'nullable',
+                Rule::exists('categories', 'id')->where(
+                    'user_id',
+                    $this->user()?->getKey(),
+                ),
+            ],
             'date'              => [
                 'nullable',
                 'date_format:Y-m-d',

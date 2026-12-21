@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Category;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use App\Http\Requests\StoreCategoryRequest;
 use App\Http\Requests\UpdateCategoryRequest;
 
@@ -13,9 +14,12 @@ class CategoryController extends Controller
     /**
      * Display a listing of the resource.
      */
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        return response()->json(Category::all(), JsonResponse::HTTP_OK);
+        return response()->json(
+            $request->user()->categories()->orderBy("id")->get(),
+            JsonResponse::HTTP_OK,
+        );
     }
 
     /**
@@ -23,7 +27,7 @@ class CategoryController extends Controller
      */
     public function store(StoreCategoryRequest $request): JsonResponse
     {
-        $category = Category::create($request->validated());
+        $category = $request->user()->categories()->create($request->validated());
 
         return response()->json(
             [

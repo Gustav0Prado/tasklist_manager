@@ -3,6 +3,8 @@
 namespace Tests\Feature;
 
 use App\Models\Category;
+use App\Models\User;
+use Database\Factories\CategoryFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -10,11 +12,25 @@ class CategoryTest extends TestCase
 {
     use RefreshDatabase;
 
+    private User $guest;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->guest = $this->createGuestSession();
+    }
+
+    private function newCategory(): CategoryFactory
+    {
+        return Category::factory()->forUser($this->guest);
+    }
+
     public function test_can_list_categories(): void
     {
         $seededCategories = Category::count();
         $newCategories = 3;
-        $categories = Category::factory()->count($newCategories)->create();
+        $categories = $this->newCategory()->count($newCategories)->create();
 
         $response = $this->getJson("/api/categories");
         $response
@@ -43,7 +59,7 @@ class CategoryTest extends TestCase
 
     public function test_can_show_category(): void
     {
-        $category = Category::factory()->create();
+        $category = $this->newCategory()->create();
         $response = $this->getJson("/api/categories/{$category->id}");
 
         $response->assertOk()->assertJson([
@@ -55,7 +71,7 @@ class CategoryTest extends TestCase
 
     public function test_can_update_category(): void
     {
-        $category = Category::factory()->create();
+        $category = $this->newCategory()->create();
 
         $data = [
             "name" => fake()->name(),
@@ -82,7 +98,7 @@ class CategoryTest extends TestCase
 
     public function test_can_delete_category(): void
     {
-        $category = Category::factory()->create();
+        $category = $this->newCategory()->create();
 
         $response = $this->deleteJson("/api/categories/{$category->id}");
         $response->assertNoContent();
@@ -115,7 +131,11 @@ class CategoryTest extends TestCase
     public function test_cant_delete_default_category(): void
     {
         $seededCategories = Category::count();
-        $category = 1;
+        $category = $this->guest
+            ->categories()
+            ->where("is_protected", true)
+            ->firstOrFail()
+            ->id;
 
         $response = $this->deleteJson("/api/categories/{$category}");
         $response->assertForbidden();

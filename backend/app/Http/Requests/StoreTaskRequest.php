@@ -26,7 +26,13 @@ class StoreTaskRequest extends FormRequest
         return [
             'title'             => ['required', 'string', 'max:120'],
             'notes'             => ['nullable', 'string'],
-            'category_id'       => ['nullable', 'exists:categories,id'],
+            'category_id'       => [
+                'nullable',
+                Rule::exists('categories', 'id')->where(
+                    'user_id',
+                    $this->user()?->getKey(),
+                ),
+            ],
             'date'              => ['nullable', 'date_format:Y-m-d', 'required_if:recurrence_type,monthly'],
             'time'              => ['nullable', 'date_format:H:i'],
             'recurrence_type'   => ['required', Rule::in(['none', 'daily', 'weekly', 'monthly'])],

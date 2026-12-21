@@ -1,6 +1,6 @@
 # Tarefas
 
-Aplicativo web monousuário para acompanhar tarefas em formato de checklist, com categorias, horários, alarmes e tarefas recorrentes. Projeto pessoal de portfólio, feito com Vue.js no front-end e Laravel no back-end.
+Aplicativo web para acompanhar tarefas em formato de checklist, com categorias, horários, alarmes e tarefas recorrentes. Projeto pessoal de portfólio, feito com Vue.js no front-end e Laravel no back-end.
 
 ## Funcionalidades
 
@@ -10,7 +10,7 @@ Aplicativo web monousuário para acompanhar tarefas em formato de checklist, com
 - Data e horário opcionais em cada tarefa, escolhidos em um calendário de dias e em um dial de horário
 - Notificações do navegador e popup de alarme quando chega a hora da tarefa
 - Tarefas recorrentes por dia, por horário ou por ambos
-- Uso individual: não há contas, login nem separação de usuários
+- Persistência por navegador: não há cadastro nem login; o back-end cria um usuário convidado por sessão do navegador (cookie do Laravel + `guest_id`), com categorias e tarefas isoladas por usuário. Limpar os cookies inicia um novo usuário.
 
 ## Tecnologias
 
@@ -47,7 +47,7 @@ docker compose logs -f
 - Front-end: `http://localhost:5173`
 - PostgreSQL: banco `tasklist`, com os dados persistidos em `./postgres_data`.
 
-O `entrypoint.sh` do back-end instala as dependências (se necessário), gera a `APP_KEY` e recria o schema com `migrate:fresh --seed` antes de subir o servidor. Como o `migrate:fresh` apaga as tabelas existentes, os dados do banco são perdidos a cada reinicialização do container do back-end. O banco de testes `tasklist_test` é criado automaticamente por `docker/initdb/01-create-test-db.sql` quando o volume do PostgreSQL está vazio. Em um volume já existente, crie-o uma vez:
+O `entrypoint.sh` do back-end instala as dependências (se necessário), aplica as migrations pendentes com `php artisan migrate --force --seed`, limpa os caches e sobe o servidor. Os dados e as sessões ficam persistidos no PostgreSQL (`./postgres_data`) enquanto o volume existir. O `DatabaseSeeder` não cria mais categorias globais: as cinco categorias padrão são criadas para cada usuário convidado no primeiro request (`IdentifyGuest`). O banco de testes `tasklist_test` é criado automaticamente por `docker/initdb/01-create-test-db.sql` quando o volume do PostgreSQL está vazio. Em um volume já existente, crie-o uma vez:
 
 ```bash
 docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" tasklist_test'
@@ -83,11 +83,13 @@ O arquivo `frontend/.env` é opcional e permite sobrescrever o endereço padrão
 VITE_API_URL=http://localhost:8000
 ```
 
-A aplicação abre em `http://localhost:5173`. O back-end precisa liberar essa origem no CORS (`config/cors.php`).
+A aplicação abre em `http://localhost:5173`. O back-end libera essa origem no CORS (`config/cors.php`) com `supports_credentials = true`, e o axios usa `withCredentials: true` para enviar o cookie de sessão. Em produção, quando front e back estiverem em domínios diferentes, use HTTPS e configure `SESSION_SAME_SITE=none` e `SESSION_SECURE_COOKIE=true` no back-end para o navegador enviar o cookie entre sites.
 
 ## API
 
 Todas as datas trafegam como `YYYY-MM-DD` e os horários como `HH:mm`. As respostas não usam o envelope `data` do Laravel.
+
+Cada navegador recebe um cookie de sessão do Laravel (`SESSION_DRIVER=database`) e um usuário convidado identificado por `users.guest_id` (UUID em `session('guest_id')`; o header opcional `X-Guest-Id` permite reutilizar o mesmo `guest_id`). Categorias e tarefas pertencem a esse usuário: listagens e buscas só enxergam os próprios dados, IDs de outro usuário retornam `404` e um `category_id` de outro usuário falha na validação (`422`). No primeiro request do usuário, as cinco categorias padrão protegidas são criadas.
 
 | Método | Rota                     | Descrição                                                                                                  | Resposta                                        |
 | ------ | ------------------------ | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
@@ -107,7 +109,7 @@ Todas as datas trafegam como `YYYY-MM-DD` e os horários como `HH:mm`. As respos
 | DELETE | `/api/tasks/{id}`        | Remove uma tarefa                                                                                          | `204`                                           |
 | POST   | `/api/tasks/{id}/toggle` | Marca ou desmarca a ocorrência da data enviada                                                             | `200 Task` com `done` invertido                 |
 
-Categorias com `is_protected = true` não podem ser removidas: o `DELETE` retorna `403`. `GET /api/categories/{id}/tasks` retorna `404` quando a categoria não existe.
+Categorias com `is_protected = true` não podem ser removidas: o `DELETE` retorna `403`. `GET /api/categories/{id}/tasks` retorna `404` quando a categoria não existe ou pertence a outro usuário. As categorias padrão (Trabalho, Estudo, Lazer, Saúde e Casa) são criadas para cada usuário convidado e não podem ser excluídas, mas podem ser editadas.
 
 Formato de uma tarefa:
 
@@ -160,4 +162,4 @@ Frontend:
 docker compose exec frontend npm run test -- --run
 ```
 
-Os testes do backend forçam `DB_CONNECTION=pgsql` e `DB_DATABASE=tasklist_test` no `backend/phpunit.xml`, então o banco de desenvolvimento (`tasklist`) não é utilizado pela suíte. O `TestCase` define `$seed = true`, então o `DatabaseSeeder` é executado e as categorias padrão existem nos testes. O banco `tasklist_test` precisa existir.
+Os testes do backend forçam `DB_CONNECTION=pgsql` e `DB_DATABASE=tasklist_test` no `backend/phpunit.xml`, então o banco de desenvolvimento (`tasklist`) não é utilizado pela suíte. O `TestCase` define `$seed = true` e oferece `createGuestSession()` para simular um navegador com cookie de sessão e usuário convidado. O `GuestSessionTest` cobre criação de usuário e categorias padrão, reuso na mesma sessão, isolamento entre navegadores, validação de categoria de outro usuário e CORS. O banco `tasklist_test` precisa existir.
