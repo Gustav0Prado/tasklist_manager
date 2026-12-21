@@ -9,7 +9,7 @@ if [ ! -f vendor/autoload.php ]; then
 fi
 
 # Executa migrations pendentes
-php artisan migrate --force
+php artisan migrate --force --seed
 
 # Limpa caches antigos
 php artisan optimize:clear
