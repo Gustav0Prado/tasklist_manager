@@ -1,6 +1,7 @@
 <template>
    <v-dialog
       v-model="showDialog"
+      :persistent="saving"
       opacity="80%"
       width="90%"
       max-width="720"
@@ -75,6 +76,7 @@
          <v-card-actions class="pt-5">
             <v-btn
                @click="uiStore.closeTask()"
+               :disabled="saving"
                variant="outlined"
                class="border-line"
                rounded="lg"
@@ -84,6 +86,7 @@
 
             <v-btn
                @click="saveTask()"
+               :loading="saving"
                variant="tonal"
                color="primary"
                rounded="lg"
@@ -204,6 +207,7 @@ const taskDate = computed<Date | null>({
 });
 
 const draft = ref<TaskPayload>({ ...emptyTask });
+const saving = ref(false);
 
 watch(showDialog, (open) => {
    if (!open) return;
@@ -230,7 +234,15 @@ watch(showDialog, (open) => {
 });
 
 async function saveTask() {
-   const saved = await tasksStore.save(draft.value, uiStore.editingTask?.id);
-   if (saved) uiStore.closeTask();
+   if (saving.value) return;
+
+   saving.value = true;
+
+   try {
+      const saved = await tasksStore.save(draft.value, uiStore.editingTask?.id);
+      if (saved) uiStore.closeTask();
+   } finally {
+      saving.value = false;
+   }
 }
 </script>

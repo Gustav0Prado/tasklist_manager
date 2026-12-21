@@ -12,9 +12,9 @@ Navegador (Vue 3 + Vuetify + Tailwind)
       e dispara Notification + AlarmDialog na hora marcada
 ```
 
-- Sem contas ou login: cada navegador recebe um usuário convidado (`users.guest_id`, UUID guardado em `session('guest_id')`) identificado pelo cookie de sessão do Laravel. Outro navegador/dispositivo (ou cookies limpos) gera outro `guest_id` e outro usuário.
+- Sem contas ou login: cada navegador recebe um usuário convidado (`users.guest_id`, UUID). O front gera/guarda o UUID em `localStorage` (`tasklist:guest-id`) e o envia no header `X-Guest-Id`; o back-end também mantém `session('guest_id')`. Outro navegador/dispositivo (ou dados do site limpos) gera outro `guest_id` e outro usuário.
 - Categorias e tarefas pertencem ao usuário (`user_id`) e só podem ser lidas ou alteradas por ele. No primeiro request de um novo usuário, `IdentifyGuest` cria as cinco categorias padrão protegidas.
-- O cookie de sessão é enviado em todas as chamadas do front (`withCredentials: true` no axios e CORS com `supports_credentials => true`). O header opcional `X-Guest-Id` permite reutilizar o mesmo `guest_id` fora da sessão.
+- O cookie de sessão é enviado em todas as chamadas do front (`withCredentials: true` no axios e CORS com `supports_credentials => true`). O header `X-Guest-Id` tem prioridade sobre a sessão; se o cookie for bloqueado no contexto cross-site, o UUID do `localStorage` mantém a identidade estável. O backend também gera um UUID se nenhum dos dois existir.
 - O back-end só guarda e calcula dados. Alarmes e notificações são responsabilidade do front.
 
 ## 2. Pastas
@@ -48,6 +48,7 @@ tasklist_manager/
    ├─ stores/                 # ui.ts, tasks.ts, categories.ts
    ├─ styles/                 # layers.css, tailwind.css
    ├─ types/index.ts
+   ├─ utils/                  # themeStorage.ts, guestStorage.ts
    └─ views/                  # TodayView, AllView, CategoriesView, CategoryView, UpcomingView, RecurringView, SettingsView
 ```
 
@@ -222,10 +223,13 @@ $middleware->prependToGroup('api', [StartSession::class, IdentifyGuest::class]);
 
 Todas as consultas de `/api/categories*` e `/api/tasks*` são escopadas ao usuário da sessão. O `resolveRouteBinding` de `Category` e `Task` filtra por `user_id`, então IDs de outro usuário retornam `404`; `category_id` de outro usuário falha na validação (`422`).
 
+No front, `frontend/src/api/http.ts` usa interceptors para gerar/ler o `guest_id` em `localStorage` (`tasklist:guest-id`) e enviar `X-Guest-Id` em todas as requisições, além de salvar o `X-Guest-Id` devolvido pelo back-end. `IdentifyGuest` dá prioridade ao header sobre `session('guest_id')`; se requisições paralelas tentarem criar o mesmo convidado, a violação de unicidade é capturada e o usuário vencedor é reutilizado, sem duplicar categorias.
+
 ## 6. Telas e rotas do front
 
 ### Layout
 
+- **Aviso inicial:** ao abrir o site, o `ExperimentalNoticeDialog` é exibido em modal persistente (não fecha por clique fora ou Esc) com o aviso de que o aplicativo é experimental, que os dados pertencem ao navegador/sessão atual e que a lentidão na primeira abertura é normal por causa dos planos gratuitos de hospedagem e banco de dados. Para fechar, o usuário precisa segurar o botão "Segure para continuar (5s)" por 5 segundos; o botão mostra a contagem regressiva e uma barra de progresso, e soltar antes do tempo zera o progresso. Ao completar 5 segundos o modal fecha automaticamente e reaparece a cada carregamento da página.
 - **Sidebar:** links de navegação (Todas, Hoje, Próximas, Recorrentes, Configurações) e a lista de categorias, com a cor de cada uma.
    - O link **"Todas"** da navegação fixa (`TaskLinks`) aponta para `/todas` (lista plana de todas as tarefas) e fica ativo quando `route.path === "/todas"`.
    - A lista de categorias é montada a partir de `categories.navItems`, que começa com o item virtual **"Todas"**. Esse item não é uma categoria do banco: tem `id: null`/`is_all: true`, é o único acesso a `/categorias` (visão agrupada) e fica ativo quando `route.path === "/categorias"`. Não mostra menu de três pontos.
@@ -283,6 +287,7 @@ Todas as consultas de `/api/categories*` e `/api/tasks*` são escopadas ao usuá
 | `TimePickerField`    | Encapsula o dial (`v-time-picker`) e emite `HH:mm`                                                                                                       |
 | `RecurrencesSelect`  | Tipo de repetição e, se semanal, os dias da semana                                                                                                       |
 | `CategoryFormDialog` | Cria e edita categoria (`CategoryPayload`: nome e cor)                                                                                                   |
+| `ExperimentalNoticeDialog` | Modal persistente exibido a cada abertura do site com o aviso de aplicativo experimental, de que os dados são vinculados ao navegador/sessão e de que a lentidão é normal nos planos gratuitos; para fechar, o botão precisa ser segurado por 5 segundos (com contagem regressiva e barra de progresso) |
 | `AlarmDialog`        | Abre quando `ui.alarmTask` existe; botões "Concluir" e "Adiar 10 min"                                                                                    |
 
 Tipos do front: `Category` tem `is_protected`; `AllCategoriesItem`/`CategoryNavItem` representam o item virtual "Todas"; `CategoryPayload` e `TaskPayload` são derivados com `Omit` e não incluem campos calculados pelo back-end.
@@ -401,6 +406,10 @@ docker compose down       # derruba tudo
 - O front roda `npm install` e `npm run dev` com `VITE_API_URL=http://localhost:8000`.
 - Comandos pontuais: `docker compose exec backend php artisan ...` e `docker compose exec backend php artisan test` (o `phpunit.xml` força `tasklist_test`).
 - O CI roda na branch `develop`: `.github/workflows/backend-tests.yml` executa a suíte Laravel em um PostgreSQL 16 efêmero e `.github/workflows/frontend-tests.yml` executa os testes Vitest e o build do front.
+
+### Hospedagem em planos gratuitos
+
+Em produção com Render (back-end) e Neon (PostgreSQL), o serviço do Render pode hibernar e o Neon pode ter cold start; por isso a primeira abertura e algumas ações podem demorar mais que o normal. O cookie de sessão cross-site exige HTTPS, `SESSION_SAME_SITE=none` e `SESSION_SECURE_COOKIE=true`, e o `X-Guest-Id` guardado no `localStorage` mantém a identidade estável mesmo se o cookie não for enviado. Como o Render gratuito não tem shell/CLI, a limpeza do banco pode ser feita pelo SQL Editor do Neon (`TRUNCATE ... RESTART IDENTITY CASCADE`) ou rodando `php artisan migrate:fresh --force --seed` localmente contra o Neon; os comandos estão no `README.md`.
 
 ## 12. Ordem de implementação
 

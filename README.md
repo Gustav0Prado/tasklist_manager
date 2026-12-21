@@ -10,7 +10,8 @@ Aplicativo web para acompanhar tarefas em formato de checklist, com categorias, 
 - Data e horário opcionais em cada tarefa, escolhidos em um calendário de dias e em um dial de horário
 - Notificações do navegador e popup de alarme quando chega a hora da tarefa
 - Tarefas recorrentes por dia, por horário ou por ambos
-- Persistência por navegador: não há cadastro nem login; o back-end cria um usuário convidado por sessão do navegador (cookie do Laravel + `guest_id`), com categorias e tarefas isoladas por usuário. Limpar os cookies inicia um novo usuário.
+- Persistência por navegador: não há cadastro nem login; o back-end cria um usuário convidado por sessão do navegador (cookie do Laravel + `guest_id`), com categorias e tarefas isoladas por usuário. O front-end guarda o `guest_id` em `localStorage` e o envia no header `X-Guest-Id`, então a identidade sobrevive mesmo se o cookie não for enviado; limpar os dados do navegador inicia um novo usuário.
+- Aviso ao abrir o site informando que o aplicativo é experimental, que os dados ficam vinculados ao navegador e à sessão atual e que a lentidão na primeira abertura é normal por causa dos planos gratuitos de hospedagem e banco de dados; para fechar, é necessário segurar o botão por 5 segundos
 
 ## Tecnologias
 
@@ -83,13 +84,45 @@ O arquivo `frontend/.env` é opcional e permite sobrescrever o endereço padrão
 VITE_API_URL=http://localhost:8000
 ```
 
-A aplicação abre em `http://localhost:5173`. O back-end libera essa origem no CORS (`config/cors.php`) com `supports_credentials = true`, e o axios usa `withCredentials: true` para enviar o cookie de sessão. Em produção, quando front e back estiverem em domínios diferentes, use HTTPS e configure `SESSION_SAME_SITE=none` e `SESSION_SECURE_COOKIE=true` no back-end para o navegador enviar o cookie entre sites.
+A aplicação abre em `http://localhost:5173`. O back-end libera essa origem no CORS (`config/cors.php`) com `supports_credentials = true`, e o axios usa `withCredentials: true` para enviar o cookie de sessão e o header `X-Guest-Id` com o UUID salvo no `localStorage`. Em produção, quando front e back estiverem em domínios diferentes, use HTTPS e configure `SESSION_SAME_SITE=none` e `SESSION_SECURE_COOKIE=true` no back-end para o navegador enviar o cookie entre sites.
+
+### Hospedagem em planos gratuitos (Render + Neon)
+
+O front-end pode rodar na Vercel e o back-end no Render usando PostgreSQL no Neon. Nos planos gratuitos:
+
+- o serviço do Render hiberna após um período sem acessos, e o Neon também pode levar alguns segundos para responder na primeira conexão. Por isso, a primeira abertura do site e algumas ações podem demorar mais que o normal; isso é esperado e não indica erro;
+- como front e back ficam em domínios diferentes, o cookie de sessão é cross-site: use HTTPS no back-end e configure `SESSION_SAME_SITE=none` e `SESSION_SECURE_COOKIE=true` no Render. O front também envia `X-Guest-Id` a partir do `localStorage`, então o convidado é reutilizado mesmo quando o cookie não é armazenado;
+- no Neon, use `DB_SSLMODE=require` (o Neon exige SSL) e as credenciais do banco nas variáveis `DB_*` do Render.
+
+O plano gratuito do Render não oferece shell/CLI. Para zerar os dados sem apagar o schema, abra o **SQL Editor** do Neon e execute:
+
+```sql
+TRUNCATE TABLE task_completions, tasks, categories, sessions, personal_access_tokens, password_reset_tokens, users RESTART IDENTITY CASCADE;
+```
+
+Isso remove tarefas, categorias (inclusive as legadas sem `user_id`), usuários convidados e sessões; no próximo acesso um novo convidado é criado com as cinco categorias padrão. A tabela `migrations` é preservada.
+
+Se quiser realmente recriar o schema (`migrate:fresh`), rode localmente apontando para o Neon (com PHP e Composer instalados):
+
+```bash
+cd backend
+DB_CONNECTION=pgsql \
+DB_HOST=... \
+DB_PORT=5432 \
+DB_DATABASE=... \
+DB_USERNAME=... \
+DB_PASSWORD=... \
+DB_SSLMODE=require \
+php artisan migrate:fresh --seed --force
+```
+
+Como alternativa sem CLI, no SQL Editor do Neon execute `DROP SCHEMA public CASCADE; CREATE SCHEMA public;` e faça um novo deploy manual no Render; o `entrypoint.sh` roda `php artisan migrate --force --seed` e recria as tabelas. Evite fazer isso enquanto o site estiver em uso.
 
 ## API
 
 Todas as datas trafegam como `YYYY-MM-DD` e os horários como `HH:mm`. As respostas não usam o envelope `data` do Laravel.
 
-Cada navegador recebe um cookie de sessão do Laravel (`SESSION_DRIVER=database`) e um usuário convidado identificado por `users.guest_id` (UUID em `session('guest_id')`; o header opcional `X-Guest-Id` permite reutilizar o mesmo `guest_id`). Categorias e tarefas pertencem a esse usuário: listagens e buscas só enxergam os próprios dados, IDs de outro usuário retornam `404` e um `category_id` de outro usuário falha na validação (`422`). No primeiro request do usuário, as cinco categorias padrão protegidas são criadas.
+Cada navegador recebe um cookie de sessão do Laravel (`SESSION_DRIVER=database`) e um usuário convidado identificado por `users.guest_id` (UUID gerado/guardado em `localStorage` pelo front e enviado no header `X-Guest-Id`; o back-end também mantém `session('guest_id')` e devolve `X-Guest-Id`). Categorias e tarefas pertencem a esse usuário: listagens e buscas só enxergam os próprios dados, IDs de outro usuário retornam `404` e um `category_id` de outro usuário falha na validação (`422`). No primeiro request do usuário, as cinco categorias padrão protegidas são criadas.
 
 | Método | Rota                     | Descrição                                                                                                  | Resposta                                        |
 | ------ | ------------------------ | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |

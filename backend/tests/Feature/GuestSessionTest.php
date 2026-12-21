@@ -175,6 +175,7 @@ class GuestSessionTest extends TestCase
             ->assertJsonPath("0.id", $task->id);
 
         $this->assertSame(1, User::count());
+        $this->assertSame(count(User::DEFAULT_CATEGORIES), Category::count());
     }
 
     public function test_invalid_guest_id_header_is_ignored_and_a_valid_uuid_is_generated(): void

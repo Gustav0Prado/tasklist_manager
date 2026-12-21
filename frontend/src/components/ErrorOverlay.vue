@@ -9,6 +9,10 @@
    >
       <div class="text-center">
          <p>Não foi possível carregar as tarefas.</p>
+         <p class="mt-2 text-sm">
+            Se o servidor estiver iniciando, a resposta pode demorar por causa
+            dos planos gratuitos. Tente novamente em alguns segundos.
+         </p>
       </div>
    </v-overlay>
 </template>

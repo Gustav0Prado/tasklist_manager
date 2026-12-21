@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\User;
 use Closure;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -25,22 +26,28 @@ class IdentifyGuest
             $session->put("guest_id", $guestId);
         }
 
-        $user = DB::transaction(function () use ($guestId) {
-            $user = User::firstOrCreate(
-                ["guest_id" => $guestId],
-                [
-                    "name" => "Convidado",
-                    "email" => "guest-{$guestId}@tasklist.local",
-                    "password" => Str::random(64),
-                ],
-            );
+        $user = User::where("guest_id", $guestId)->first();
 
-            if ($user->wasRecentlyCreated) {
-                $user->createDefaultCategories();
+        if (!$user) {
+            try {
+                $user = DB::transaction(function () use ($guestId) {
+                    $user = User::create([
+                        "guest_id" => $guestId,
+                        "name" => "Convidado",
+                        "email" => "guest-{$guestId}@tasklist.local",
+                        "password" => Str::random(64),
+                    ]);
+
+                    $user->createDefaultCategories();
+
+                    return $user;
+                });
+            } catch (UniqueConstraintViolationException) {
+                // Requisições paralelas com o mesmo X-Guest-Id podem tentar
+                // criar o usuário ao mesmo tempo; reutiliza o vencedor.
+                $user = User::where("guest_id", $guestId)->firstOrFail();
             }
-
-            return $user;
-        });
+        }
 
         Auth::setUser($user);
         $request->setUserResolver(fn() => $user);

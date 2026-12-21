@@ -1,6 +1,7 @@
 <template>
    <v-dialog
       :model-value="uiStore.filterDialog === true"
+      :persistent="searching"
       width="90%"
       max-width="480"
       scrollable
@@ -17,7 +18,7 @@
                   <DatePickerField
                      v-model:task-date="taskDate"
                      class="w-full"
-                     :disabled="lockedDate !== null"
+                     :disabled="searching || lockedDate !== null"
                   />
                </div>
 
@@ -25,13 +26,14 @@
                   v-model:selected="categoryId"
                   :list="categoriesList"
                   fieldTitle="Categoria"
-                  :disabled="lockedCategoryId !== null"
+                  :disabled="searching || lockedCategoryId !== null"
                />
 
                <ListPicker
                   v-model:selected="recurrenceType"
                   :list="recurrenceList"
                   fieldTitle="Recorrência"
+                  :disabled="searching"
                />
             </v-container>
          </v-card-text>
@@ -42,6 +44,7 @@
                color="error"
                rounded="xl"
                prependIcon="mdi-window-close"
+               :disabled="searching"
                @click="uiStore.closeFilter"
             >
                Cancelar
@@ -51,6 +54,7 @@
                color="info"
                rounded="xl"
                prependIcon="mdi-restore"
+               :disabled="searching"
                @click="reset"
             >
                Resetar filtros
@@ -60,6 +64,7 @@
                color="primary"
                rounded="xl"
                prependIcon="mdi-magnify"
+               :loading="searching"
                @click="search"
             >
                Pesquisar
@@ -88,6 +93,7 @@ const categoriesStore = useCategoriesStore();
 const taskDate = ref<Date | null>(null);
 const categoryId = ref<CategoryFilter>("all");
 const recurrenceType = ref<RecurrenceFilter>("all");
+const searching = ref(false);
 
 const route = useRoute();
 const lockedDate = computed(() =>
@@ -142,14 +148,22 @@ function reset() {
    uiStore.closeFilter();
 }
 
-function search() {
-   void tasksStore.applyFilters({
-      date:
-         lockedDate.value ??
-         (taskDate.value ? format(taskDate.value, "yyyy-MM-dd") : null),
-      categoryId: lockedCategoryId.value ?? categoryId.value,
-      recurrenceType: recurrenceType.value,
-   });
-   uiStore.closeFilter();
+async function search() {
+   if (searching.value) return;
+
+   searching.value = true;
+
+   try {
+      await tasksStore.applyFilters({
+         date:
+            lockedDate.value ??
+            (taskDate.value ? format(taskDate.value, "yyyy-MM-dd") : null),
+         categoryId: lockedCategoryId.value ?? categoryId.value,
+         recurrenceType: recurrenceType.value,
+      });
+      uiStore.closeFilter();
+   } finally {
+      searching.value = false;
+   }
 }
 </script>

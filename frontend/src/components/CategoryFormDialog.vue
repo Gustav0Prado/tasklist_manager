@@ -1,6 +1,7 @@
 <template>
    <v-dialog
       v-model="showDialog"
+      :persistent="saving"
       opacity="80%"
       width="90%"
       max-width="480"
@@ -35,6 +36,7 @@
          <v-card-actions class="flex flex-wrap pt-4">
             <v-btn
                @click="uiStore.closeCategory()"
+               :disabled="saving"
                variant="outlined"
                class="border-line"
                rounded="lg"
@@ -44,6 +46,7 @@
 
             <v-btn
                @click="saveCategory()"
+               :loading="saving"
                variant="tonal"
                color="primary"
                rounded="lg"
@@ -72,6 +75,7 @@ const categoriesStore = useCategoriesStore();
 
 const showDialog = defineModel<boolean>({ default: false });
 const draft = ref<CategoryPayload>({ ...emptyCategory });
+const saving = ref(false);
 
 watch(showDialog, (open) => {
    if (!open) return;
@@ -91,10 +95,18 @@ watch(showDialog, (open) => {
 });
 
 async function saveCategory() {
-   const saved = await categoriesStore.save(
-      draft.value,
-      uiStore.editingCategory?.id,
-   );
-   if (saved) uiStore.closeCategory();
+   if (saving.value) return;
+
+   saving.value = true;
+
+   try {
+      const saved = await categoriesStore.save(
+         draft.value,
+         uiStore.editingCategory?.id,
+      );
+      if (saved) uiStore.closeCategory();
+   } finally {
+      saving.value = false;
+   }
 }
 </script>

@@ -67,6 +67,7 @@
       />
 
       <!-- Diálogos globais -->
+      <ExperimentalNoticeDialog v-model="experimentalNotice" />
       <AlarmDialog />
       <FilterDialog />
       <CategoryFormDialog
@@ -75,6 +76,7 @@
       />
       <ConfirmDialog
          :model-value="uiStore.deleteTaskDialog"
+         :loading="deletingTaskLoading"
          title="Excluir tarefa"
          :message="deleteTaskMessage"
          confirm-text="Excluir"
@@ -85,6 +87,7 @@
       />
       <ConfirmDialog
          :model-value="uiStore.deleteCategoryDialog"
+         :loading="deletingCategoryLoading"
          title="Excluir categoria"
          :message="deleteCategoryMessage"
          confirm-text="Excluir"
@@ -131,6 +134,7 @@ import AppFAB from "./components/AppFAB.vue";
 import AppSidebar from "./components/AppSidebar.vue";
 import CategoryFormDialog from "./components/CategoryFormDialog.vue";
 import ConfirmDialog from "./components/ConfirmDialog.vue";
+import ExperimentalNoticeDialog from "./components/ExperimentalNoticeDialog.vue";
 import TaskDialog from "./components/TaskDialog.vue";
 import ErrorOverlay from "./components/ErrorOverlay.vue";
 
@@ -144,6 +148,9 @@ const route = useRoute();
 const router = useRouter();
 const { mobile } = useDisplay({ mobileBreakpoint: "md" });
 const drawer = ref(!mobile.value);
+const experimentalNotice = ref(true);
+const deletingTaskLoading = ref(false);
+const deletingCategoryLoading = ref(false);
 
 const snackbarConfig = {
    success: {
@@ -192,6 +199,7 @@ const pageTitle = computed(() => {
 
 const showButtons = computed(
    () =>
+      !experimentalNotice.value &&
       !uiStore.taskDialog &&
       !uiStore.categoryDialog &&
       !uiStore.deleteTaskDialog &&
@@ -251,21 +259,36 @@ function onDeleteCategoryDialogUpdate(value: boolean) {
 
 async function confirmDeleteTask() {
    const task = uiStore.deletingTask;
-   if (!task) return;
+   if (!task || deletingTaskLoading.value) return;
 
-   await tasksStore.remove(task.id);
-   uiStore.closeDeleteTask();
+   deletingTaskLoading.value = true;
+
+   try {
+      await tasksStore.remove(task.id);
+      uiStore.closeDeleteTask();
+   } finally {
+      deletingTaskLoading.value = false;
+   }
 }
 
 async function confirmDeleteCategory() {
    const category = uiStore.deletingCategory;
-   if (!category) return;
+   if (!category || deletingCategoryLoading.value) return;
 
-   await categoriesStore.remove(category.id);
-   uiStore.closeDeleteCategory();
+   deletingCategoryLoading.value = true;
 
-   if (route.name === "category" && Number(route.params.id) === category.id) {
-      await router.replace({ name: "categorias" });
+   try {
+      await categoriesStore.remove(category.id);
+      uiStore.closeDeleteCategory();
+
+      if (
+         route.name === "category" &&
+         Number(route.params.id) === category.id
+      ) {
+         await router.replace({ name: "categorias" });
+      }
+   } finally {
+      deletingCategoryLoading.value = false;
    }
 }
 

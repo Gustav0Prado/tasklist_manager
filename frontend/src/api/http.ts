@@ -1,10 +1,33 @@
 import axios from "axios";
+import { ensureGuestId, saveGuestId } from "@/utils/guestStorage";
 
 export const http = axios.create({
    baseURL: import.meta.env.VITE_API_URL ?? "http://localhost:8000",
    withCredentials: true,
    headers: { Accept: "application/json" },
 });
+
+http.interceptors.request.use((config) => {
+   const guestId = ensureGuestId();
+   if (guestId) config.headers.set("X-Guest-Id", guestId);
+   return config;
+});
+
+http.interceptors.response.use(
+   (response) => {
+      const guestId = response.headers["x-guest-id"];
+      if (typeof guestId === "string") saveGuestId(guestId);
+      return response;
+   },
+   (error: unknown) => {
+      if (axios.isAxiosError(error)) {
+         const guestId = error.response?.headers?.["x-guest-id"];
+         if (typeof guestId === "string") saveGuestId(guestId);
+      }
+
+      return Promise.reject(error);
+   },
+);
 
 function isRecord(value: unknown): value is Record<string, unknown> {
    return typeof value === "object" && value !== null;
