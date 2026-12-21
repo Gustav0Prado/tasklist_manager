@@ -5,11 +5,13 @@ on:
       branches: [develop, deploy]
       paths:
          - "frontend/**"
+         - ".github/workflows/backend-tests.yml"
 
    push:
       branches: [develop, deploy]
       paths:
          - "frontend/**"
+         - ".github/workflows/backend-tests.yml"
 
 jobs:
    tests:
