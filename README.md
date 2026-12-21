@@ -2,6 +2,8 @@
 
 Aplicativo web para acompanhar tarefas em formato de checklist, com categorias, horários, alarmes e tarefas recorrentes. Projeto pessoal de portfólio, feito com Vue.js no front-end e Laravel no back-end.
 
+![Repo-Demo.gif](Repo-Demo.gif "Demo da Repo")
+
 ## Funcionalidades
 
 - Checklist de tarefas organizadas por categorias (Trabalho, Estudo, Lazer etc.), com possibilidade de criar novas categorias
@@ -124,23 +126,23 @@ Todas as datas trafegam como `YYYY-MM-DD` e os horários como `HH:mm`. As respos
 
 Cada navegador recebe um cookie de sessão do Laravel (`SESSION_DRIVER=database`) e um usuário convidado identificado por `users.guest_id` (UUID gerado/guardado em `localStorage` pelo front e enviado no header `X-Guest-Id`; o back-end também mantém `session('guest_id')` e devolve `X-Guest-Id`). Categorias e tarefas pertencem a esse usuário: listagens e buscas só enxergam os próprios dados, IDs de outro usuário retornam `404` e um `category_id` de outro usuário falha na validação (`422`). No primeiro request do usuário, as cinco categorias padrão protegidas são criadas.
 
-| Método | Rota                     | Descrição                                                                                                  | Resposta                                        |
-| ------ | ------------------------ | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
-| GET    | `/api/categories`        | Lista categorias                                                                                           | `200 Category[]`                                |
-| POST   | `/api/categories`        | Cria uma categoria                                                                                         | `201 { message, category }`                     |
-| GET    | `/api/categories/{id}`   | Detalha uma categoria                                                                                      | `200 Category`                                  |
-| GET    | `/api/categories/{id}/tasks` | Lista todas as tarefas da categoria, de qualquer data, inclusive concluídas                            | `200 Task[]`, sem filtro de data                |
-| PUT    | `/api/categories/{id}`   | Edita uma categoria                                                                                        | `200 { message, category }`                     |
-| DELETE | `/api/categories/{id}`   | Remove uma categoria                                                                                       | `204`, ou `403` se `is_protected`               |
-| GET    | `/api/tasks`             | Lista as tarefas que ocorrem na data (`?date=YYYY-MM-DD`, padrão hoje) e/ou na categoria (`?category_id=`) | `200 Task[]`, ordenado por horário              |
-| GET    | `/api/tasks/upcoming`    | Ocorrências dos próximos 7 dias (hoje até hoje + 6)                                                        | `200 Task[]`, com `occurrence_date` de cada dia |
-| GET    | `/api/tasks/recurring`   | Lista as tarefas com `recurrence_type != none`                                                             | `200 Task[]`                                    |
-| GET    | `/api/tasks/all`         | Lista todas as tarefas, de qualquer data, inclusive as sem categoria e as concluídas                       | `200 Task[]`, sem filtro de data                |
-| POST   | `/api/tasks`             | Cria uma tarefa                                                                                            | `201 { message, task }`                         |
-| GET    | `/api/tasks/{id}`        | Detalha uma tarefa                                                                                         | `200 Task`                                      |
-| PUT    | `/api/tasks/{id}`        | Edita uma tarefa                                                                                           | `200 { message, task }`                         |
-| DELETE | `/api/tasks/{id}`        | Remove uma tarefa                                                                                          | `204`                                           |
-| POST   | `/api/tasks/{id}/toggle` | Marca ou desmarca a ocorrência da data enviada                                                             | `200 Task` com `done` invertido                 |
+| Método | Rota                         | Descrição                                                                                                  | Resposta                                        |
+| ------ | ---------------------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| GET    | `/api/categories`            | Lista categorias                                                                                           | `200 Category[]`                                |
+| POST   | `/api/categories`            | Cria uma categoria                                                                                         | `201 { message, category }`                     |
+| GET    | `/api/categories/{id}`       | Detalha uma categoria                                                                                      | `200 Category`                                  |
+| GET    | `/api/categories/{id}/tasks` | Lista todas as tarefas da categoria, de qualquer data, inclusive concluídas                                | `200 Task[]`, sem filtro de data                |
+| PUT    | `/api/categories/{id}`       | Edita uma categoria                                                                                        | `200 { message, category }`                     |
+| DELETE | `/api/categories/{id}`       | Remove uma categoria                                                                                       | `204`, ou `403` se `is_protected`               |
+| GET    | `/api/tasks`                 | Lista as tarefas que ocorrem na data (`?date=YYYY-MM-DD`, padrão hoje) e/ou na categoria (`?category_id=`) | `200 Task[]`, ordenado por horário              |
+| GET    | `/api/tasks/upcoming`        | Ocorrências dos próximos 7 dias (hoje até hoje + 6)                                                        | `200 Task[]`, com `occurrence_date` de cada dia |
+| GET    | `/api/tasks/recurring`       | Lista as tarefas com `recurrence_type != none`                                                             | `200 Task[]`                                    |
+| GET    | `/api/tasks/all`             | Lista todas as tarefas, de qualquer data, inclusive as sem categoria e as concluídas                       | `200 Task[]`, sem filtro de data                |
+| POST   | `/api/tasks`                 | Cria uma tarefa                                                                                            | `201 { message, task }`                         |
+| GET    | `/api/tasks/{id}`            | Detalha uma tarefa                                                                                         | `200 Task`                                      |
+| PUT    | `/api/tasks/{id}`            | Edita uma tarefa                                                                                           | `200 { message, task }`                         |
+| DELETE | `/api/tasks/{id}`            | Remove uma tarefa                                                                                          | `204`                                           |
+| POST   | `/api/tasks/{id}/toggle`     | Marca ou desmarca a ocorrência da data enviada                                                             | `200 Task` com `done` invertido                 |
 
 Categorias com `is_protected = true` não podem ser removidas: o `DELETE` retorna `403`. `GET /api/categories/{id}/tasks` retorna `404` quando a categoria não existe ou pertence a outro usuário. As categorias padrão (Trabalho, Estudo, Lazer, Saúde e Casa) são criadas para cada usuário convidado e não podem ser excluídas, mas podem ser editadas.
 
@@ -148,17 +150,17 @@ Formato de uma tarefa:
 
 ```json
 {
-  "id": 1,
-  "title": "Revisar PR",
-  "notes": null,
-  "category_id": 2,
-  "category": { "id": 2, "name": "Trabalho", "color": "#4b5bd6" },
-  "date": "2026-12-01",
-  "time": "09:00",
-  "recurrence_type": "weekly",
-  "recurrence_days": [1, 2, 3, 4, 5],
-  "done": false,
-  "occurrence_date": "2026-12-01"
+   "id": 1,
+   "title": "Revisar PR",
+   "notes": null,
+   "category_id": 2,
+   "category": { "id": 2, "name": "Trabalho", "color": "#4b5bd6" },
+   "date": "2026-12-01",
+   "time": "09:00",
+   "recurrence_type": "weekly",
+   "recurrence_days": [1, 2, 3, 4, 5],
+   "done": false,
+   "occurrence_date": "2026-12-01"
 }
 ```
 
