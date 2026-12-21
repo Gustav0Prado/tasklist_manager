@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-use Illuminate\Support\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Task extends Model
 {
@@ -18,13 +18,18 @@ class Task extends Model
         'time', 'recurrence_type', 'recurrence_days'
     ];
 
-    protected $hidden = ['is_done'];
+    protected $hidden = ['is_done', 'user_id'];
 
     protected $casts = [
         'date' => 'date',
         'recurrence_days' => 'array',
         'is_done' => 'boolean',
     ];
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
     public function category(): BelongsTo
     {
@@ -34,6 +39,20 @@ class Task extends Model
     public function task_completions(): HasMany
     {
         return $this->hasMany(TaskCompletion::class);
+    }
+
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        $user = request()->user();
+
+        if (!$user) {
+            return null;
+        }
+
+        return $this->newQuery()
+            ->where("user_id", $user->getKey())
+            ->where($field ?? $this->getRouteKeyName(), $value)
+            ->first();
     }
 
     // Essa tarefa cai nesse dia? ($date = 'YYYY-MM-DD')

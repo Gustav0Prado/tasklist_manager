@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class IndexTaskRequest extends FormRequest
 {
@@ -24,7 +25,14 @@ class IndexTaskRequest extends FormRequest
     {
         return [
             'date' => ['sometimes', 'date_format:Y-m-d'],
-            'category_id' => ['sometimes', 'integer', 'exists:categories,id'],
+            'category_id' => [
+                'sometimes',
+                'integer',
+                Rule::exists('categories', 'id')->where(
+                    'user_id',
+                    $this->user()?->getKey(),
+                ),
+            ],
         ];
     }
 }

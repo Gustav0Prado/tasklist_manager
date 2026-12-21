@@ -3,6 +3,7 @@
 namespace Database\Factories;
 
 use App\Models\Category;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 class TaskFactory extends Factory
@@ -53,5 +54,10 @@ class TaskFactory extends Factory
     public function forCategory(Category $category): static
     {
         return $this->state(fn () => ['category_id' => $category->id]);
+    }
+
+    public function forUser(User $user): static
+    {
+        return $this->state(fn () => ['user_id' => $user->id]);
     }
 }

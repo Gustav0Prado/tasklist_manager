@@ -4,6 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\Category;
 use App\Models\Task;
+use App\Models\User;
+use Database\Factories\CategoryFactory;
+use Database\Factories\TaskFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -14,11 +17,25 @@ class TaskTest extends TestCase
 {
    use RefreshDatabase;
 
+   private User $guest;
+
    protected function setUp(): void
    {
       parent::setUp();
 
       Carbon::setTestNow(Carbon::create(2026, 12, 2, 10, 0, 0)); // quarta-feira
+
+      $this->guest = $this->createGuestSession();
+   }
+
+   private function newTask(): TaskFactory
+   {
+      return Task::factory()->forUser($this->guest);
+   }
+
+   private function newCategory(): CategoryFactory
+   {
+      return Category::factory()->forUser($this->guest);
    }
 
    protected function tearDown(): void
@@ -30,7 +47,7 @@ class TaskTest extends TestCase
 
    public function test_can_list_tasks_no_filter(): void
    {
-      $tasks = Task::factory()->count(3)->on(Carbon::today())->create();
+      $tasks = $this->newTask()->count(3)->on(Carbon::today())->create();
 
       $response = $this->getJson("/api/tasks");
       $response
@@ -44,7 +61,7 @@ class TaskTest extends TestCase
    public function test_can_list_tasks_on_date(): void
    {
       $day = Carbon::today()->addDays(5)->toDateString();
-      $tasks = Task::factory()->count(3)->on($day)->create();
+      $tasks = $this->newTask()->count(3)->on($day)->create();
 
       $response = $this->getJson("/api/tasks?date={$day}");
       $response
@@ -58,8 +75,8 @@ class TaskTest extends TestCase
 
    public function test_can_list_tasks_on_category(): void
    {
-      $category = Category::factory()->create();
-      $tasks = Task::factory()
+      $category = $this->newCategory()->create();
+      $tasks = $this->newTask()
          ->count(3)
          ->forCategory($category)
          ->on(Carbon::today())
@@ -77,7 +94,7 @@ class TaskTest extends TestCase
 
    public function test_can_show_task(): void
    {
-      $task = Task::factory()->on(Carbon::today())->create();
+      $task = $this->newTask()->on(Carbon::today())->create();
 
       $response = $this->getJson("/api/tasks/{$task->id}");
       $response->assertOk()->assertJsonFragment([
@@ -105,7 +122,7 @@ class TaskTest extends TestCase
 
    public function test_can_update_task(): void
    {
-      $task = Task::factory()
+      $task = $this->newTask()
          ->on(Carbon::today()->toDateString())
          ->create();
 
@@ -137,7 +154,7 @@ class TaskTest extends TestCase
 
    public function test_can_delete_task(): void
    {
-      $task = Task::factory()->create();
+      $task = $this->newTask()->create();
 
       $response = $this->deleteJson("/api/tasks/{$task->id}");
       $response->assertNoContent();
@@ -168,7 +185,7 @@ class TaskTest extends TestCase
       $tasks = collect();
       for ($hour = 12; $hour < 15; $hour++) {
          $tasks->push(
-            Task::factory()
+            $this->newTask()
                ->on(Carbon::today(), "{$hour}:00")
                ->create(),
          );
@@ -188,7 +205,7 @@ class TaskTest extends TestCase
       $tasks = collect();
       for ($offset = 1; $offset <= 3; $offset++) {
          $tasks->push(
-            Task::factory()
+            $this->newTask()
                ->on(Carbon::today()->addDays($offset))
                ->create(),
          );
@@ -207,15 +224,15 @@ class TaskTest extends TestCase
    public function test_is_recurring_right(): void
    {
       $tasks = collect();
-      $tasks->push(Task::factory()->on(Carbon::today())->daily()->create());
+      $tasks->push($this->newTask()->on(Carbon::today())->daily()->create());
       $tasks->push(
-         Task::factory()
+         $this->newTask()
             ->on(Carbon::today()->addDays(1))
             ->daily()
             ->create(),
       );
       $tasks->push(
-         Task::factory()
+         $this->newTask()
             ->on(Carbon::today()->addDays(2))
             ->daily()
             ->create(),
@@ -234,8 +251,8 @@ class TaskTest extends TestCase
 
    public function test_is_toggle_right(): void
    {
-      $task0 = Task::factory()->on(Carbon::today())->create();
-      $task1 = Task::factory()->on(Carbon::today())->daily()->create();
+      $task0 = $this->newTask()->on(Carbon::today())->create();
+      $task1 = $this->newTask()->on(Carbon::today())->daily()->create();
 
       $response0 = $this->postJson("api/tasks/{$task0->id}/toggle", [
          "date" => $task0->date->toDateString(),
@@ -259,7 +276,7 @@ class TaskTest extends TestCase
 
    public function test_is_midnight_right(): void
    {
-      $task = Task::factory()->on(Carbon::today(), "23:59")->create();
+      $task = $this->newTask()->on(Carbon::today(), "23:59")->create();
 
       $response = $this->getJson("api/tasks/{$task->id}")
          ->assertOk()
@@ -271,7 +288,7 @@ class TaskTest extends TestCase
 
    public function test_upcoming_returns_each_occurrence_with_its_own_date(): void
    {
-      Task::factory()->on(Carbon::today())->daily()->create();
+      $this->newTask()->on(Carbon::today())->daily()->create();
 
       $response = $this->getJson("api/tasks/upcoming");
 
@@ -294,7 +311,7 @@ class TaskTest extends TestCase
    public function test_upcoming_includes_weekly_only_on_configured_days(): void
    {
       // Hoje é quarta-feira (3). A tarefa ocorre quarta e sexta (5).
-      Task::factory()
+      $this->newTask()
          ->weekly([3, 5])
          ->on(Carbon::today())
          ->create();
@@ -314,7 +331,7 @@ class TaskTest extends TestCase
 
    public function test_upcoming_done_is_per_occurrence(): void
    {
-      $task = Task::factory()->on(Carbon::today())->daily()->create();
+      $task = $this->newTask()->on(Carbon::today())->daily()->create();
       $tomorrow = Carbon::today()->addDay()->toDateString();
 
       $this->postJson("api/tasks/{$task->id}/toggle", ["date" => $tomorrow])
@@ -332,11 +349,11 @@ class TaskTest extends TestCase
 
    public function test_index_includes_none_without_date_even_when_done(): void
    {
-      $open = Task::factory()->create([
+      $open = $this->newTask()->create([
          "date" => null,
          "recurrence_type" => "none",
       ]);
-      $done = Task::factory()
+      $done = $this->newTask()
          ->done()
          ->create(["date" => null, "recurrence_type" => "none"]);
 
@@ -353,7 +370,7 @@ class TaskTest extends TestCase
 
    public function test_done_is_per_occurrence_for_weekly_task(): void
    {
-      $task = Task::factory()
+      $task = $this->newTask()
          ->weekly([3])
          ->on(Carbon::today())
          ->create();
@@ -380,7 +397,7 @@ class TaskTest extends TestCase
 
    public function test_monthly_falls_on_last_day_of_shorter_months(): void
    {
-      $task = Task::factory()
+      $task = $this->newTask()
          ->monthly()
          ->create(["date" => "2026-01-31"]);
 
@@ -393,7 +410,7 @@ class TaskTest extends TestCase
 
    public function test_monthly_uses_leap_day_in_february(): void
    {
-      $task = Task::factory()
+      $task = $this->newTask()
          ->monthly()
          ->create(["date" => "2028-01-31"]);
 
@@ -435,7 +452,7 @@ class TaskTest extends TestCase
 
    public function test_index_and_upcoming_include_daily_task_without_date(): void
    {
-      $task = Task::factory()
+      $task = $this->newTask()
          ->daily()
          ->create(["date" => null, "time" => "09:00"]);
 
@@ -452,8 +469,8 @@ class TaskTest extends TestCase
 
    public function test_upcoming_excludes_none_without_date(): void
    {
-      Task::factory()->create(["date" => null, "recurrence_type" => "none"]);
-      Task::factory()
+      $this->newTask()->create(["date" => null, "recurrence_type" => "none"]);
+      $this->newTask()
          ->done()
          ->create(["date" => null, "recurrence_type" => "none"]);
 
@@ -463,7 +480,7 @@ class TaskTest extends TestCase
    public function test_upcoming_includes_none_with_date_on_its_day(): void
    {
       $date = Carbon::today()->addDays(2)->toDateString();
-      Task::factory()->on($date)->create();
+      $this->newTask()->on($date)->create();
 
       $this->getJson("api/tasks/upcoming")
          ->assertOk()
@@ -473,7 +490,7 @@ class TaskTest extends TestCase
 
    public function test_cannot_change_dateless_task_to_monthly_without_date(): void
    {
-      $task = Task::factory()->create([
+      $task = $this->newTask()->create([
          "date" => null,
          "recurrence_type" => "none",
       ]);
@@ -485,7 +502,7 @@ class TaskTest extends TestCase
 
    public function test_can_change_task_to_monthly_using_existing_date(): void
    {
-      $task = Task::factory()->on(Carbon::today())->create();
+      $task = $this->newTask()->on(Carbon::today())->create();
 
       $this->putJson("/api/tasks/{$task->id}", ["recurrence_type" => "monthly"])
          ->assertOk()
@@ -495,7 +512,7 @@ class TaskTest extends TestCase
 
    public function test_cannot_update_weekly_task_with_invalid_recurrence_days(): void
    {
-      $task = Task::factory()
+      $task = $this->newTask()
          ->weekly([3])
          ->on(Carbon::today())
          ->create();
@@ -507,7 +524,7 @@ class TaskTest extends TestCase
 
    public function test_index_queries_completions_once_for_all_tasks(): void
    {
-      Task::factory()->count(10)->on(Carbon::today())->daily()->create();
+      $this->newTask()->count(10)->on(Carbon::today())->daily()->create();
 
       DB::enableQueryLog();
       $this->getJson("api/tasks")->assertOk();
@@ -527,14 +544,14 @@ class TaskTest extends TestCase
 
    public function test_byCategory_can_list_tasks_no_recurrence(): void
    {
-      $category = Category::factory()->create();
+      $category = $this->newCategory()->create();
 
-      Task::factory()
+      $this->newTask()
          ->on(Carbon::yesterday())
          ->forCategory($category)
          ->create();
-      Task::factory()->on(Carbon::today())->forCategory($category)->create();
-      Task::factory()->on(Carbon::tomorrow())->forCategory($category)->create();
+      $this->newTask()->on(Carbon::today())->forCategory($category)->create();
+      $this->newTask()->on(Carbon::tomorrow())->forCategory($category)->create();
 
       $this->getJson("api/categories/{$category->id}/tasks")
          ->assertOk()
@@ -543,10 +560,10 @@ class TaskTest extends TestCase
 
    public function test_byCategory_can_list_tasks_without_date(): void
    {
-      $category = Category::factory()->create();
+      $category = $this->newCategory()->create();
 
-      Task::factory()->forCategory($category)->create();
-      Task::factory()->forCategory($category)->create();
+      $this->newTask()->forCategory($category)->create();
+      $this->newTask()->forCategory($category)->create();
 
       $this->getJson("api/categories/{$category->id}/tasks")
          ->assertOk()
@@ -555,10 +572,10 @@ class TaskTest extends TestCase
 
    public function test_byCategory_can_list_done_tasks(): void
    {
-      $category = Category::factory()->create();
+      $category = $this->newCategory()->create();
 
-      Task::factory()->forCategory($category)->done()->create();
-      Task::factory()->forCategory($category)->done()->create();
+      $this->newTask()->forCategory($category)->done()->create();
+      $this->newTask()->forCategory($category)->done()->create();
 
       $this->getJson("api/categories/{$category->id}/tasks")
          ->assertOk()
@@ -567,13 +584,13 @@ class TaskTest extends TestCase
 
    public function test_byCategory_cant_list_tasks_from_other_categories(): void
    {
-      $category1 = Category::factory()->create();
-      $category2 = Category::factory()->create();
+      $category1 = $this->newCategory()->create();
+      $category2 = $this->newCategory()->create();
 
-      Task::factory()->forCategory($category1)->create();
-      Task::factory()->forCategory($category1)->create();
+      $this->newTask()->forCategory($category1)->create();
+      $this->newTask()->forCategory($category1)->create();
 
-      Task::factory()->forCategory($category2)->create();
+      $this->newTask()->forCategory($category2)->create();
 
       $this->getJson("api/categories/{$category1->id}/tasks")
          ->assertOk()
@@ -586,14 +603,14 @@ class TaskTest extends TestCase
 
    public function test_byCategory_list_recurrent_tasks_once(): void
    {
-      $category = Category::factory()->create();
+      $category = $this->newCategory()->create();
 
-      Task::factory()->forCategory($category)->daily()->create();
-      Task::factory()
+      $this->newTask()->forCategory($category)->daily()->create();
+      $this->newTask()
          ->forCategory($category)
          ->weekly([0])
          ->create();
-      Task::factory()->forCategory($category)->monthly()->create();
+      $this->newTask()->forCategory($category)->monthly()->create();
 
       $this->getJson("api/categories/{$category->id}/tasks")
          ->assertOk()
@@ -602,14 +619,14 @@ class TaskTest extends TestCase
 
    public function test_byCategory_occurrence_date_null(): void
    {
-      $category = Category::factory()->create();
+      $category = $this->newCategory()->create();
 
-      Task::factory()->forCategory($category)->daily()->create();
-      Task::factory()
+      $this->newTask()->forCategory($category)->daily()->create();
+      $this->newTask()
          ->forCategory($category)
          ->weekly([0])
          ->create();
-      Task::factory()->forCategory($category)->monthly()->create();
+      $this->newTask()->forCategory($category)->monthly()->create();
 
       $this->getJson("api/categories/{$category->id}/tasks")
          ->assertOk()
@@ -627,7 +644,7 @@ class TaskTest extends TestCase
 
    public function test_byCategory_empty_category_returns_empty_array(): void
    {
-      $category = Category::factory()->create();
+      $category = $this->newCategory()->create();
 
       $this->getJson("api/categories/{$category->id}/tasks")
          ->assertOk()
@@ -636,26 +653,26 @@ class TaskTest extends TestCase
 
    public function test_byCategory_sort_order_correct(): void
    {
-      $category = Category::factory()->create();
+      $category = $this->newCategory()->create();
 
-      $t5 = Task::factory()->forCategory($category)->create();
+      $t5 = $this->newTask()->forCategory($category)->create();
 
-      $t1 = Task::factory()
+      $t1 = $this->newTask()
          ->forCategory($category)
          ->on(Carbon::today())
          ->create();
 
-      $t2 = Task::factory()
+      $t2 = $this->newTask()
          ->forCategory($category)
          ->on(Carbon::tomorrow(), "10:00")
          ->create();
 
-      $t3 = Task::factory()
+      $t3 = $this->newTask()
          ->forCategory($category)
          ->on(Carbon::tomorrow(), "12:00")
          ->create();
 
-      $t4 = Task::factory()
+      $t4 = $this->newTask()
          ->forCategory($category)
          ->on(Carbon::tomorrow(), "12:00")
          ->create();
@@ -676,41 +693,41 @@ class TaskTest extends TestCase
     */
    public function test_all_can_list_different_or_no_categories(): void
    {
-      $category_1 = Category::factory()->create();
-      $category_2 = Category::factory()->create();
+      $category_1 = $this->newCategory()->create();
+      $category_2 = $this->newCategory()->create();
 
-      $t1 = Task::factory()->forCategory($category_1)->create();
-      $t1 = Task::factory()->forCategory($category_2)->create();
-      $t1 = Task::factory()->create();
+      $t1 = $this->newTask()->forCategory($category_1)->create();
+      $t1 = $this->newTask()->forCategory($category_2)->create();
+      $t1 = $this->newTask()->create();
 
       $this->getJson("api/tasks/all")->assertOk()->assertJsonCount(3);
    }
 
    public function test_all_can_list_past_future_null_tasks(): void
    {
-      Task::factory()->create();
-      Task::factory()->on(Carbon::yesterday())->create();
-      Task::factory()->on(Carbon::today())->create();
-      Task::factory()->on(Carbon::tomorrow())->create();
+      $this->newTask()->create();
+      $this->newTask()->on(Carbon::yesterday())->create();
+      $this->newTask()->on(Carbon::today())->create();
+      $this->newTask()->on(Carbon::tomorrow())->create();
 
       $this->getJson("api/tasks/all")->assertOk()->assertJsonCount(4);
    }
 
    public function test_all_list_recurrent_once(): void
    {
-      Task::factory()->daily()->create();
-      Task::factory()
+      $this->newTask()->daily()->create();
+      $this->newTask()
          ->weekly([0])
          ->create();
-      Task::factory()->monthly()->create();
+      $this->newTask()->monthly()->create();
 
       $this->getJson("api/tasks/all")->assertOk()->assertJsonCount(3);
    }
 
    public function test_all_return_occurrence_date_null(): void
    {
-      Task::factory()->on(Carbon::today())->create();
-      Task::factory()
+      $this->newTask()->on(Carbon::today())->create();
+      $this->newTask()
          ->weekly([0])
          ->create();
 
@@ -727,13 +744,13 @@ class TaskTest extends TestCase
 
    public function test_all_sort_order_correct(): void
    {
-      $t1 = Task::factory()->on(Carbon::today())->create();
+      $t1 = $this->newTask()->on(Carbon::today())->create();
 
-      $t2 = Task::factory()->on(Carbon::tomorrow(), "10:00")->create();
+      $t2 = $this->newTask()->on(Carbon::tomorrow(), "10:00")->create();
 
-      $t3 = Task::factory()->on(Carbon::tomorrow(), "12:00")->create();
+      $t3 = $this->newTask()->on(Carbon::tomorrow(), "12:00")->create();
 
-      $t4 = Task::factory()->on(Carbon::tomorrow(), "12:00")->create();
+      $t4 = $this->newTask()->on(Carbon::tomorrow(), "12:00")->create();
 
       $this->getJson("api/tasks/all")
          ->assertOk()

@@ -12,7 +12,9 @@ Navegador (Vue 3 + Vuetify + Tailwind)
       e dispara Notification + AlarmDialog na hora marcada
 ```
 
-- Monousuário: sem login, sem Sanctum, sem `user_id` nas tabelas.
+- Sem contas ou login: cada navegador recebe um usuário convidado (`users.guest_id`, UUID guardado em `session('guest_id')`) identificado pelo cookie de sessão do Laravel. Outro navegador/dispositivo (ou cookies limpos) gera outro `guest_id` e outro usuário.
+- Categorias e tarefas pertencem ao usuário (`user_id`) e só podem ser lidas ou alteradas por ele. No primeiro request de um novo usuário, `IdentifyGuest` cria as cinco categorias padrão protegidas.
+- O cookie de sessão é enviado em todas as chamadas do front (`withCredentials: true` no axios e CORS com `supports_credentials => true`). O header opcional `X-Guest-Id` permite reutilizar o mesmo `guest_id` fora da sessão.
 - O back-end só guarda e calcula dados. Alarmes e notificações são responsabilidade do front.
 
 ## 2. Pastas
@@ -29,12 +31,13 @@ tasklist_manager/
 │  ├─ app/Http/Controllers/Api/{CategoryController,TaskController}.php
 │  ├─ app/Http/Requests/{IndexTaskRequest,StoreTaskRequest,UpdateTaskRequest,ToggleTaskRequest}.php
 │  ├─ app/Http/Requests/{StoreCategoryRequest,UpdateCategoryRequest}.php
+│  ├─ app/Http/Middleware/IdentifyGuest.php
 │  ├─ app/Http/Resources/TaskResource.php
-│  ├─ app/Models/{Category,Task,TaskCompletion}.php
+│  ├─ app/Models/{Category,Task,TaskCompletion,User}.php
 │  ├─ config/app.php
 │  ├─ database/{migrations,seeders,factories}/
 │  ├─ routes/api.php
-│  ├─ tests/Feature/{CategoryTest,TaskTest}.php
+│  ├─ tests/Feature/{CategoryTest,TaskTest,GuestSessionTest}.php
 │  └─ phpunit.xml
 └─ frontend/src/
    ├─ App.vue
@@ -50,20 +53,34 @@ tasklist_manager/
 
 ## 3. Modelo de dados
 
+**users**
+
+Usuário convidado criado automaticamente pelo middleware `IdentifyGuest` na primeira requisição de uma sessão.
+
+| Coluna   | Tipo        | Observação                                                                      |
+| -------- | ----------- | ------------------------------------------------------------------------------- |
+| id       | bigint      |                                                                                 |
+| guest_id | uuid, null  | único; identifica o navegador/sessão                                            |
+| name     | string      | `Convidado`                                                                     |
+| email    | string      | único; `guest-<guest_id>@tasklist.local`                                        |
+| password | string      | hash de uma senha aleatória (não há login)                                      |
+
 **categories**
 
-| Coluna       | Tipo       | Observação                                                                                                                                    |
-| ------------ | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| id           | bigint     |                                                                                                                                               |
-| name         | string(40) | único                                                                                                                                         |
-| color        | string(7)  | hex, ex.: `#4b5bd6`                                                                                                                           |
-| is_protected | boolean    | se `true`, a categoria não pode ser excluída pela API (pode ser editada). As categorias do seeder são protegidas; as criadas pelo usuário não |
+| Coluna       | Tipo            | Observação                                                                                                                    |
+| ------------ | --------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| id           | bigint          |                                                                                                                               |
+| user_id      | FK, null        | `user_id` dono da categoria; `cascadeOnDelete`. Fica `null` apenas em dados legados anteriores às sessões                      |
+| name         | string(40)      | único junto com `user_id` (`unique(user_id, name)`), então usuários diferentes podem ter categorias com o mesmo nome           |
+| color        | string(7)       | hex, ex.: `#4b5bd6`                                                                                                           |
+| is_protected | boolean         | se `true`, a categoria não pode ser excluída pela API (pode ser editada). As cinco categorias padrão de cada usuário são protegidas; as criadas pelo usuário não |
 
 **tasks**
 
 | Coluna          | Tipo            | Observação                                            |
 | --------------- | --------------- | ----------------------------------------------------- |
 | id              | bigint          |                                                       |
+| user_id         | FK, null        | `user_id` dono da tarefa; `cascadeOnDelete`. `null` só em dados legados |
 | title           | string(120)     | obrigatório                                           |
 | notes           | text, null      |                                                       |
 | category_id     | FK, null        | `nullOnDelete`: apagar a categoria não apaga a tarefa |
@@ -169,19 +186,19 @@ Formato do `Task` retornado:
 
 A tela `/categorias` reutiliza `GET /api/tasks/all` e filtra/agrupa no frontend apenas as tarefas com `category_id != null`; `/todas` usa o mesmo endpoint sem filtro. Assim, `/api/categories` permanece intocado.
 
-Categorias com `is_protected = true` não podem ser removidas: o `DELETE` retorna `403`. O front esconde o botão de excluir dessas categorias, mas a proteção real é a do back-end. Como há sempre categorias protegidas (seeder), uma lista de categorias vazia no front significa falha de carregamento, nunca "sem categorias".
+Categorias com `is_protected = true` não podem ser removidas: o `DELETE` retorna `403`. O front esconde o botão de excluir dessas categorias, mas a proteção real é a do back-end. Como as cinco categorias padrão são criadas para cada usuário convidado (`User::createDefaultCategories()` chamado no `IdentifyGuest`), uma lista de categorias vazia no front significa falha de carregamento, nunca "sem categorias".
 
 Regras de `GET /tasks`:
 
 - Busca SQL grosseira (`date IS NULL OR date <= D`), filtro final por `Task::occursOn(D)` e ordenação por `time`.
 - Inclui `daily`, `weekly` e `monthly` iniciadas em D ou antes.
 - Inclui `none` com `date == D` e `none` sem data no dia de hoje.
-- `category_id` é validado com `exists:categories,id`.
+- `category_id` é validado com `Rule::exists('categories', 'id')->where('user_id', usuário da sessão)`.
 
 Validação de `StoreTaskRequest` e `UpdateTaskRequest`:
 
 - `title` obrigatório (máx. 120).
-- `category_id` existente e opcional.
+- `category_id` existente, pertencente ao mesmo usuário e opcional.
 - `date` em `Y-m-d` e opcional. No `StoreTaskRequest`, é obrigatório apenas para `monthly`; `daily`, `weekly` e `none` aceitam `null`. No `UpdateTaskRequest`, é obrigatório apenas ao transformar uma tarefa sem data em `monthly`.
 - `time` em `H:i`.
 - `recurrence_type` em `none,daily,weekly,monthly`.
@@ -193,10 +210,17 @@ Datas e horários usam o timezone definido em `APP_TIMEZONE` (`America/Sao_Paulo
 Ajustes únicos no Laravel:
 
 ```php
+// bootstrap/app.php: sessão e usuário convidado antes do route model binding
+$middleware->prependToGroup('api', [StartSession::class, IdentifyGuest::class]);
+
 // config/cors.php (depois de php artisan config:publish cors)
 'paths' => ['api/*'],
-'allowed_origins' => ['http://localhost:5173'],
+'allowed_origins' => ['http://localhost:5173', 'https://tasklist-manager-dusky.vercel.app'],
+'supports_credentials' => true,
+'exposed_headers' => ['X-Guest-Id'],
 ```
+
+Todas as consultas de `/api/categories*` e `/api/tasks*` são escopadas ao usuário da sessão. O `resolveRouteBinding` de `Category` e `Task` filtra por `user_id`, então IDs de outro usuário retornam `404`; `category_id` de outro usuário falha na validação (`422`).
 
 ## 6. Telas e rotas do front
 
@@ -314,7 +338,7 @@ Em `/todas`, `/categorias` e `/categorias/:id`, o estado de erro usa `tasks.load
    - o overlay só some quando a busca volta com sucesso; se falhar de novo, ele permanece e a snackbar de erro é reexibida.
 - Enquanto o overlay estiver visível, "Nova categoria" fica desabilitado e o menu de três pontos não é renderizado.
 - Durante o retry, o overlay permanece com o botão em `loading`, para não voltar ao skeleton e evitar piscar a interface.
-- Em sucesso, o overlay some, `categories.items` vem do seeder e nunca fica vazio; "Nova categoria" e o menu de três pontos ficam disponíveis.
+- Em sucesso, o overlay some, `categories.items` vem das categorias do usuário convidado (as cinco padrão são criadas no primeiro request) e nunca fica vazio; "Nova categoria" e o menu de três pontos ficam disponíveis.
 
 ### Buscas da store (`storeFetch*`)
 
@@ -372,8 +396,8 @@ docker compose logs -f    # acompanha os logs
 docker compose down       # derruba tudo
 ```
 
-- O PostgreSQL 17 sobe com os dados persistidos em `./postgres_data`, mas o back-end roda `migrate:fresh --seed` a cada inicialização, recriando as tabelas e apagando os dados existentes.
-- O back-end executa o `composer install` (se necessário), gera a `APP_KEY` e recria o schema com `migrate:fresh --seed` ao iniciar (`backend/entrypoint.sh`). O banco de testes `tasklist_test` é criado automaticamente por `docker/initdb/01-create-test-db.sql` em volumes novos; em volumes antigos, crie-o uma vez com `docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" tasklist_test'`.
+- O PostgreSQL 17 sobe com os dados e as sessões persistidos em `./postgres_data`. O back-end roda `php artisan migrate --force --seed` ao iniciar (`backend/entrypoint.sh`), aplicando apenas migrations pendentes sem apagar dados; o `DatabaseSeeder` está vazio e as categorias padrão nascem por usuário no primeiro request.
+- O back-end executa o `composer install` (se necessário), aplica as migrations pendentes, limpa os caches e sobe o servidor. O banco de testes `tasklist_test` é criado automaticamente por `docker/initdb/01-create-test-db.sql` em volumes novos; em volumes antigos, crie-o uma vez com `docker compose exec db sh -c 'createdb -U "$POSTGRES_USER" tasklist_test'`.
 - O front roda `npm install` e `npm run dev` com `VITE_API_URL=http://localhost:8000`.
 - Comandos pontuais: `docker compose exec backend php artisan ...` e `docker compose exec backend php artisan test` (o `phpunit.xml` força `tasklist_test`).
 - O CI roda na branch `develop`: `.github/workflows/backend-tests.yml` executa a suíte Laravel em um PostgreSQL 16 efêmero e `.github/workflows/frontend-tests.yml` executa os testes Vitest e o build do front.

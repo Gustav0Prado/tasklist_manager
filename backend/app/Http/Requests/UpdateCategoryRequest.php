@@ -24,7 +24,14 @@ class UpdateCategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['sometimes', 'string', 'max:40', Rule::unique('categories', 'name')->ignore($this->route('category')),],
+            'name' => [
+                'sometimes',
+                'string',
+                'max:40',
+                Rule::unique('categories', 'name')
+                    ->where('user_id', $this->user()?->getKey())
+                    ->ignore($this->route('category')),
+            ],
             'color' => ['sometimes', 'string', 'size:7', 'regex:/^#[0-9a-fA-F]{6}$/'],
         ];
     }

@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreCategoryRequest extends FormRequest
 {
@@ -23,7 +24,15 @@ class StoreCategoryRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'name' => ['required', 'string', 'max:40', 'unique:categories,name'],
+            'name' => [
+                'required',
+                'string',
+                'max:40',
+                Rule::unique('categories', 'name')->where(
+                    'user_id',
+                    $this->user()?->getKey(),
+                ),
+            ],
             'color' => ['required', 'string', 'size:7', 'regex:/^#[0-9a-fA-F]{6}$/'],
         ];
     }
