@@ -19,7 +19,7 @@ return [
    "paths" => ["api/*"],
    "allowed_origins" => [
       "http://localhost:5173",
-      "https://tasklist-manager-dusky.vercel.app/",
+      "https://tasklist-manager-dusky.vercel.app",
    ],
 
    "allowed_origins_patterns" => [],
